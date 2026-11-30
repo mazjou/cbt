@@ -3282,8 +3282,8 @@ router.post('/exams', async (req, res) => {
   try {
     const result = await pool.query(
       `INSERT INTO exams
-        (subject_id, teacher_id, title, description, class_id, start_at, end_at, duration_minutes, pass_score, max_attempts, shuffle_questions, shuffle_options, access_code, show_score_to_student, show_review_to_student, is_published, max_questions, max_violations, submit_unlock_before)
-       VALUES ($1,$2,$3,$4,NULL,$5::timestamptz,$6::timestamptz,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+        (subject_id, teacher_id, title, description, class_id, start_at, end_at, duration_minutes, pass_score, max_attempts, shuffle_questions, shuffle_options, access_code, show_score_to_student, show_review_to_student, is_published, max_questions, max_violations, submit_unlock_before, one_question_per_page)
+       VALUES ($1,$2,$3,$4,NULL,$5::timestamptz,$6::timestamptz,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
        RETURNING id`,
       [
         subject_id, teacher_id, title, description || null,
@@ -3298,7 +3298,8 @@ router.post('/exams', async (req, res) => {
           : false,
         max_questions ? Number(max_questions) : null,
         max_violations !== undefined ? Number(max_violations) : 3,
-        Math.min(60, Math.max(0, parseInt(req.body.submit_unlock_before) || 0))
+        Math.min(60, Math.max(0, parseInt(req.body.submit_unlock_before) || 0)),
+        req.body.one_question_per_page ? true : false
       ]
     );
 
@@ -3426,9 +3427,9 @@ router.put('/exams/:id', async (req, res) => {
         shuffle_questions=$10, shuffle_options=$11,
         access_code=$12, show_score_to_student=$13,
         show_review_to_student=$14, max_questions=$15, max_violations=$16,
-        submit_unlock_before=$17,
+        submit_unlock_before=$17, one_question_per_page=$18,
         is_published = is_published
-       WHERE id=$18`,
+       WHERE id=$19`,
       [
         subject_id, teacher_id, title, description || null,
         start_at || null, end_at || null,
@@ -3437,9 +3438,9 @@ router.put('/exams/:id', async (req, res) => {
         access_code || null,
         show_score_to_student ? true : false, show_review_to_student ? true : false,
         max_questions ? Number(max_questions) : null,
-        // anticheat: kalau anticheat_enabled tidak dicentang → simpan 0, kalau dicentang pakai nilai max_violations (min 1)
         req.body.anticheat_enabled ? Math.max(1, Number(max_violations) || 3) : 0,
         Math.min(60, Math.max(0, parseInt(req.body.submit_unlock_before) || 0)),
+        req.body.one_question_per_page ? true : false,
         examId
       ]
     );
