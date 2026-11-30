@@ -2061,62 +2061,66 @@ function showSubmitConfirmModal(onConfirm) {
     </svg>
   </button>
 
-  <!-- Area scroll gambar -->
+  <!-- Area tengah — gambar selalu di tengah, bisa scroll saat zoom besar -->
   <div id="imageZoomScroll"
-    class="absolute inset-0 overflow-auto flex items-start justify-center"
-    style="padding: 60px 16px 80px;">
-    <img id="imageZoomImg" src="" alt="Gambar soal diperbesar"
-      style="display:block; width:100%; max-width:100%; height:auto; border-radius:12px; user-select:none;"
-      draggable="false" />
+    class="absolute overflow-auto"
+    style="top:0;left:0;right:0;bottom:60px; display:flex; align-items:center; justify-content:center;">
+    <div id="imageZoomWrapper" style="display:flex; align-items:center; justify-content:center; min-width:100%; min-height:100%; padding:16px; box-sizing:border-box;">
+      <img id="imageZoomImg" src="" alt="Gambar soal diperbesar"
+        style="display:block; width:90%; max-width:90vw; height:auto; border-radius:12px; user-select:none; box-shadow:0 8px 40px rgba(0,0,0,0.5);"
+        draggable="false" />
+    </div>
   </div>
 
   <!-- Kontrol zoom bawah -->
-  <div class="absolute bottom-4 left-1/2 z-20 flex items-center gap-3 bg-black/70 rounded-2xl px-5 py-2.5"
+  <div class="absolute bottom-3 left-1/2 z-20 flex items-center gap-3 bg-black/70 rounded-2xl px-5 py-2.5"
     style="transform:translateX(-50%); backdrop-filter:blur(8px);">
     <button onclick="zoomOut()" type="button"
-      class="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/40 active:bg-white/60 text-white font-black text-2xl flex items-center justify-center transition-all select-none">
+      class="w-11 h-11 rounded-xl bg-white/20 hover:bg-white/40 active:bg-white/60 text-white font-black text-2xl flex items-center justify-center transition-all select-none">
       −
     </button>
     <span id="zoomLevelText" class="text-white text-sm font-bold w-14 text-center">100%</span>
     <button onclick="zoomIn()" type="button"
-      class="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/40 active:bg-white/60 text-white font-black text-2xl flex items-center justify-center transition-all select-none">
+      class="w-11 h-11 rounded-xl bg-white/20 hover:bg-white/40 active:bg-white/60 text-white font-black text-2xl flex items-center justify-center transition-all select-none">
       +
     </button>
     <button onclick="zoomReset()" type="button"
-      class="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/40 active:bg-white/60 text-white font-bold text-sm flex items-center justify-center transition-all select-none">
+      class="w-11 h-11 rounded-xl bg-white/20 hover:bg-white/40 active:bg-white/60 text-white font-bold text-lg flex items-center justify-center transition-all select-none">
       ↺
     </button>
   </div>
 </div>
 
 <script>
-let _zoomPct = 100; // persentase width gambar (100% = fit layar)
-const ZOOM_STEP = 25;
-const ZOOM_MIN  = 50;
-const ZOOM_MAX  = 400;
+let _zoomPct = 90;
+const ZOOM_STEP = 20;
+const ZOOM_MIN  = 30;
+const ZOOM_MAX  = 300;
 
 function openImageZoom(src) {
-  const modal  = document.getElementById('imageZoomModal');
-  const img    = document.getElementById('imageZoomImg');
-  const scroll = document.getElementById('imageZoomScroll');
+  const modal   = document.getElementById('imageZoomModal');
+  const img     = document.getElementById('imageZoomImg');
+  const scroll  = document.getElementById('imageZoomScroll');
+  const wrapper = document.getElementById('imageZoomWrapper');
 
-  _zoomPct = 100;
+  _zoomPct = 90;
   img.src  = src;
-  img.style.width = '100%';
+  img.style.width    = '90%';
+  img.style.maxWidth = '90vw';
   document.getElementById('zoomLevelText').textContent = '100%';
 
   modal.style.display = 'block';
   document.body.style.overflow = 'hidden';
-  scroll.scrollTop = 0;
+  scroll.scrollTop  = 0;
   scroll.scrollLeft = 0;
 
   // Pinch-to-zoom (mobile)
-  let _lastPinchDist = 0;
-  let _pinchStartZoom = 100;
+  let _lastPinchDist  = 0;
+  let _pinchStartZoom = 90;
 
   scroll.addEventListener('touchstart', function(e) {
     if (e.touches.length === 2) {
-      _lastPinchDist = Math.hypot(
+      _lastPinchDist  = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
@@ -2127,12 +2131,12 @@ function openImageZoom(src) {
   scroll.addEventListener('touchmove', function(e) {
     if (e.touches.length === 2) {
       e.preventDefault();
-      const dist = Math.hypot(
+      const dist  = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
       const ratio = dist / _lastPinchDist;
-      _zoomPct = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, _pinchStartZoom * ratio));
+      _zoomPct    = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, _pinchStartZoom * ratio));
       applyZoom();
     }
   }, { passive: false });
@@ -2142,7 +2146,7 @@ function openImageZoom(src) {
   img.addEventListener('touchend', function(e) {
     const now = Date.now();
     if (now - _lastTap < 300) {
-      _zoomPct = _zoomPct > 100 ? 100 : 200;
+      _zoomPct = _zoomPct > 100 ? 90 : 180;
       applyZoom();
     }
     _lastTap = now;
@@ -2155,14 +2159,25 @@ function closeImageZoom() {
 }
 
 function applyZoom() {
-  const img    = document.getElementById('imageZoomImg');
-  const scroll = document.getElementById('imageZoomScroll');
-  // Gunakan width % dari viewport width
-  const vw = window.innerWidth;
-  const px  = Math.round(vw * _zoomPct / 100);
-  img.style.width = px + 'px';
+  const img     = document.getElementById('imageZoomImg');
+  const wrapper = document.getElementById('imageZoomWrapper');
+  const vw      = window.innerWidth;
+  const px      = Math.round(vw * _zoomPct / 100);
+
+  img.style.width    = px + 'px';
   img.style.maxWidth = 'none';
-  document.getElementById('zoomLevelText').textContent = Math.round(_zoomPct) + '%';
+
+  // Kalau zoom kecil — tetap center, wrapper fleksibel
+  // Kalau zoom besar — wrapper mengikuti gambar agar bisa scroll
+  if (_zoomPct <= 100) {
+    wrapper.style.minWidth  = '100%';
+    wrapper.style.minHeight = '100%';
+  } else {
+    wrapper.style.minWidth  = px + 32 + 'px';
+    wrapper.style.minHeight = 'auto';
+  }
+
+  document.getElementById('zoomLevelText').textContent = Math.round(_zoomPct / 90 * 100) + '%';
 }
 
 function zoomIn() {
@@ -2176,10 +2191,13 @@ function zoomOut() {
 }
 
 function zoomReset() {
-  _zoomPct = 100;
-  const img = document.getElementById('imageZoomImg');
-  img.style.width = '100%';
-  img.style.maxWidth = '100%';
+  _zoomPct = 90;
+  const img     = document.getElementById('imageZoomImg');
+  const wrapper = document.getElementById('imageZoomWrapper');
+  img.style.width    = '90%';
+  img.style.maxWidth = '90vw';
+  wrapper.style.minWidth  = '100%';
+  wrapper.style.minHeight = '100%';
   document.getElementById('zoomLevelText').textContent = '100%';
 }
 
@@ -2195,11 +2213,6 @@ document.addEventListener('wheel', function(e) {
 // Escape tutup
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') closeImageZoom();
-});
-
-// Klik background tutup (tapi bukan tombol kontrol)
-document.getElementById('imageZoomModal').addEventListener('click', function(e) {
-  if (e.target === this) closeImageZoom();
 });
 </script>
 
