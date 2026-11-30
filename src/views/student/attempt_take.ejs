@@ -2120,13 +2120,21 @@ function showSubmitConfirmModal(onConfirm) {
   function _applyZoom() {
     const px = Math.round(window.innerWidth * _zoomW / 100);
     img().style.width = px + 'px';
-    // Wrapper harus cukup besar agar scroll bekerja saat zoom besar
-    if (_zoomW > 100) {
-      wrapper().style.minWidth  = (px + 32) + 'px';
-      wrapper().style.minHeight = 'auto';
+    const isLarge = _zoomW > 100;
+    if (isLarge) {
+      // Gambar lebih lebar dari layar — mulai dari kiri agar bisa scroll ke kanan
+      wrapper().style.minWidth      = (px + 32) + 'px';
+      wrapper().style.minHeight     = 'auto';
+      wrapper().style.justifyContent = 'flex-start';
+      wrapper().style.alignItems     = 'flex-start';
+      wrapper().style.paddingLeft    = '16px';
     } else {
-      wrapper().style.minWidth  = '100%';
-      wrapper().style.minHeight = '100%';
+      // Gambar muat di layar — tetap di tengah
+      wrapper().style.minWidth      = '100%';
+      wrapper().style.minHeight     = '100%';
+      wrapper().style.justifyContent = 'center';
+      wrapper().style.alignItems     = 'center';
+      wrapper().style.paddingLeft    = '12px';
     }
     label().textContent = Math.round(_zoomW / 90 * 100) + '%';
   }
