@@ -406,7 +406,12 @@ function jumpAndClose(no) {
           <div class="text-slate-900 leading-relaxed prose prose-sm max-w-none"><%- q.text %></div>
           <% if (q.image) { %>
             <div class="mt-4">
-              <img src="<%= q.image %>" alt="Gambar soal" class="max-w-full rounded-xl border-2 <%= color.border %> shadow-md" loading="lazy" />
+              <img src="<%= q.image %>" alt="Gambar soal"
+                class="max-w-full rounded-xl border-2 <%= color.border %> shadow-md cursor-zoom-in transition-transform hover:scale-105 active:scale-100"
+                loading="lazy"
+                onclick="openImageZoom(this.src)"
+                title="Tap/klik untuk perbesar" />
+              <div class="text-xs text-slate-400 mt-1 text-center">🔍 Tap gambar untuk perbesar</div>
             </div>
           <% } %>
           <% if (q.pdf) { %>
@@ -2039,6 +2044,148 @@ function showSubmitConfirmModal(onConfirm) {
     }
   });
 }
+</script>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL ZOOM GAMBAR SOAL
+══════════════════════════════════════════════════════════ -->
+<div id="imageZoomModal" class="fixed inset-0 z-[99998] items-center justify-center"
+  style="display:none; background:rgba(0,0,0,0.92); backdrop-filter:blur(4px);"
+  onclick="closeImageZoom()">
+  <div class="relative w-full h-full flex items-center justify-center p-4" onclick="event.stopPropagation()">
+
+    <!-- Tombol tutup -->
+    <button onclick="closeImageZoom()" type="button"
+      class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition-all"
+      style="backdrop-filter:blur(4px);">
+      <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+
+    <!-- Container gambar dengan scroll & zoom -->
+    <div id="imageZoomContainer" class="relative overflow-auto max-w-full max-h-full"
+      style="max-width:95vw; max-height:90vh;">
+      <img id="imageZoomImg" src="" alt="Gambar soal diperbesar"
+        style="display:block; max-width:none; cursor:grab; transition:transform 0.2s ease;"
+        draggable="false" />
+    </div>
+
+    <!-- Kontrol zoom -->
+    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/60 rounded-2xl px-4 py-2"
+      style="backdrop-filter:blur(8px);" onclick="event.stopPropagation()">
+      <button onclick="zoomOut()" type="button"
+        class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/40 text-white font-bold text-xl flex items-center justify-center transition-all">
+        −
+      </button>
+      <span id="zoomLevelText" class="text-white text-sm font-semibold w-12 text-center">100%</span>
+      <button onclick="zoomIn()" type="button"
+        class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/40 text-white font-bold text-xl flex items-center justify-center transition-all">
+        +
+      </button>
+      <button onclick="zoomReset()" type="button"
+        class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/40 text-white text-xs font-semibold flex items-center justify-center transition-all">
+        ↺
+      </button>
+    </div>
+
+    <!-- Klik luar gambar = tutup -->
+    <div class="absolute inset-0 -z-10" onclick="closeImageZoom()"></div>
+  </div>
+</div>
+
+<script>
+let _zoomLevel = 1;
+const ZOOM_STEP = 0.25;
+const ZOOM_MIN  = 0.5;
+const ZOOM_MAX  = 4;
+
+function openImageZoom(src) {
+  const modal = document.getElementById('imageZoomModal');
+  const img   = document.getElementById('imageZoomImg');
+  _zoomLevel  = 1;
+  img.src     = src;
+  img.style.transform = 'scale(1)';
+  document.getElementById('zoomLevelText').textContent = '100%';
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+
+  // Pinch-to-zoom support (mobile)
+  let lastDist = 0;
+  img.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 2) {
+      lastDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  }, { passive: true });
+  img.addEventListener('touchmove', function(e) {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const delta = dist - lastDist;
+      lastDist = dist;
+      _zoomLevel = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, _zoomLevel + delta * 0.005));
+      applyZoom();
+    }
+  }, { passive: false });
+
+  // Double tap to zoom
+  let lastTap = 0;
+  img.addEventListener('touchend', function() {
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      _zoomLevel = _zoomLevel > 1 ? 1 : 2;
+      applyZoom();
+    }
+    lastTap = now;
+  });
+}
+
+function closeImageZoom() {
+  document.getElementById('imageZoomModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function applyZoom() {
+  const img = document.getElementById('imageZoomImg');
+  img.style.transform = 'scale(' + _zoomLevel + ')';
+  img.style.transformOrigin = 'top left';
+  document.getElementById('zoomLevelText').textContent = Math.round(_zoomLevel * 100) + '%';
+}
+
+function zoomIn() {
+  _zoomLevel = Math.min(ZOOM_MAX, _zoomLevel + ZOOM_STEP);
+  applyZoom();
+}
+
+function zoomOut() {
+  _zoomLevel = Math.max(ZOOM_MIN, _zoomLevel - ZOOM_STEP);
+  applyZoom();
+}
+
+function zoomReset() {
+  _zoomLevel = 1;
+  applyZoom();
+}
+
+// Scroll mouse wheel untuk zoom di desktop
+document.addEventListener('wheel', function(e) {
+  if (document.getElementById('imageZoomModal').style.display === 'flex') {
+    e.preventDefault();
+    if (e.deltaY < 0) zoomIn();
+    else zoomOut();
+  }
+}, { passive: false });
+
+// Tombol Escape untuk tutup
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeImageZoom();
+});
 </script>
 
 <!-- KaTeX: render rumus matematika (akar, pecahan, dll) -->
