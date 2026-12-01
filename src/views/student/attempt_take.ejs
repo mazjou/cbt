@@ -134,6 +134,19 @@ button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipu
     <% } %>
   </div>
 
+  <!-- Tombol ukuran font -->
+  <div class="flex items-center gap-1 bg-slate-100 rounded-xl px-1.5 py-1">
+    <button type="button" onclick="setFontSize('sm')" id="fsBtn-sm"
+      class="fs-btn w-7 h-7 rounded-lg flex items-center justify-center font-bold text-slate-500 hover:bg-white hover:text-indigo-600 transition-all"
+      style="font-size:12px;">A</button>
+    <button type="button" onclick="setFontSize('md')" id="fsBtn-md"
+      class="fs-btn w-7 h-7 rounded-lg flex items-center justify-center font-bold bg-white text-indigo-600 shadow-sm transition-all"
+      style="font-size:15px;">A</button>
+    <button type="button" onclick="setFontSize('lg')" id="fsBtn-lg"
+      class="fs-btn w-7 h-7 rounded-lg flex items-center justify-center font-bold text-slate-500 hover:bg-white hover:text-indigo-600 transition-all"
+      style="font-size:18px;">A</button>
+  </div>
+
   <!-- Tombol Daftar Soal -->
   <button onclick="toggleSoalDrawer()" type="button"
     class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95">
@@ -2371,4 +2384,27 @@ function showLeaveConfirmModal(destination) {
   adjustPadding();
   window.addEventListener('resize', adjustPadding);
 })();
+
+// ── Ukuran Font Soal ─────────────────────────────────────────────────────────
+var fontSizes = { sm: '13px', md: '15px', lg: '17px' };
+var currentFs = localStorage.getItem('examFontSize') || 'md';
+
+function setFontSize(size) {
+  currentFs = size;
+  localStorage.setItem('examFontSize', size);
+  document.getElementById('examContentWrap').style.fontSize = fontSizes[size];
+  ['sm','md','lg'].forEach(function(s) {
+    var btn = document.getElementById('fsBtn-'+s);
+    if (!btn) return;
+    if (s === size) {
+      btn.classList.add('bg-white','text-indigo-600','shadow-sm');
+      btn.classList.remove('text-slate-500');
+    } else {
+      btn.classList.remove('bg-white','text-indigo-600','shadow-sm');
+      btn.classList.add('text-slate-500');
+    }
+  });
+}
+// Terapkan ukuran tersimpan saat load
+setFontSize(currentFs);
 </script>
