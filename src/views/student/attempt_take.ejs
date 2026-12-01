@@ -219,11 +219,8 @@ function showQuestion(no) {
   // Update floating bar indicator
   const floatQCurrent = document.getElementById('floatQCurrent');
   if (floatQCurrent) floatQCurrent.textContent = no;
-  // Scroll area soal ke atas (bukan window)
-  var scrollArea = document.getElementById('examScrollArea');
-  if (scrollArea) { scrollArea.scrollTop = 0; }
-  else { window.scrollTo(0, 0); }
-  // Update highlight tombol drawer
+  // Scroll ke atas soal
+  window.scrollTo(0, 0);  // Update highlight tombol drawer
   syncDrawerButtons();
 }
 
@@ -405,28 +402,10 @@ function jumpAndClose(no) {
 <div id="examContentWrap" class="<%= onePerPage ? '' : 'space-y-6' %>">
 <% if (onePerPage) { %>
 <style>
-  /* Mode 1 soal: layout fixed — floating bar atas, nav bar bawah, soal di tengah bisa scroll */
-  html { height: 100% !important; overflow: hidden !important; }
-  body { height: 100% !important; overflow: hidden !important; }
-  /* Saat modal zoom gambar aktif — izinkan overflow di dalam modal */
-  #imageZoomModal { overflow: hidden; }
-  #imageZoomScroll { overflow: auto !important; -webkit-overflow-scrolling: touch !important; }
-  #zoomControls { overflow: visible; }
-  #examScrollArea {
-    position: fixed;
-    top: 56px;      /* tinggi floating bar */
-    left: 0; right: 0;
-    bottom: 60px;   /* tinggi nav bar bawah */
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 20px 16px 10px;
-    box-sizing: border-box;
-    background: #f1f5f9;
-    z-index: 1;     /* di bawah floating bar (z-40) dan nav bar (z-30) */
-  }
+  /* Mode 1 soal: scroll normal, padding kompensasi floating bar & nav bar */
+  html, body { overflow-y: auto !important; overflow-x: hidden !important; height: auto !important; }
 </style>
-<div id="examScrollArea">
-<% } %>
+<% } %><% } %>
     <% questions.forEach((q, idx) => { 
       const colors = [
         { border: 'border-blue-200', bg: 'from-blue-50 to-cyan-50', text: 'text-blue-900', badge: 'bg-blue-100 text-blue-700' },
@@ -714,7 +693,8 @@ function jumpAndClose(no) {
   </div>
 </div>
 <% if (onePerPage) { %>
-</div><!-- end examScrollArea -->
+<!-- Spacer bawah agar konten tidak tertutup nav bar -->
+<div style="height:120px;"></div>
 <% } %>
 
 <script>
@@ -2273,9 +2253,7 @@ function showSubmitConfirmModal(onConfirm) {
     getImg().src = src;
     _applyZoom();
     getModal().style.display = 'block';
-    // Sembunyikan examScrollArea dan nav bar agar modal zoom bisa tampil penuh
-    var sa = document.getElementById('examScrollArea');
-    if (sa) sa.style.display = 'none';
+    // Sembunyikan nav bar ujian agar tidak menutupi kontrol zoom
     document.querySelectorAll('.q-nav').forEach(function(n) {
       n.dataset.wasVisible = n.style.display;
       n.style.display = 'none';
@@ -2286,9 +2264,7 @@ function showSubmitConfirmModal(onConfirm) {
 
   window.closeImageZoom = function() {
     getModal().style.display = 'none';
-    // Kembalikan examScrollArea dan nav bar
-    var sa = document.getElementById('examScrollArea');
-    if (sa) sa.style.display = 'block';
+    // Kembalikan nav bar ujian
     document.querySelectorAll('.q-nav').forEach(function(n) {
       if (n.dataset.wasVisible !== undefined) {
         n.style.display = n.dataset.wasVisible || 'none';
