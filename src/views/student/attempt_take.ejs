@@ -166,8 +166,6 @@ button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipu
   </div>
 </div>
 
-<!-- Spacer atas: kompensasi floating bar yang position:fixed -->
-<div style="height:60px;"></div>
 <!-- Timer hidden — nilai di-sync dari JS ke floating bar -->
 <span id="timer" class="hidden"></span>
 <span id="answeredCount" class="hidden">0</span>
@@ -221,8 +219,10 @@ function showQuestion(no) {
   // Update floating bar indicator
   const floatQCurrent = document.getElementById('floatQCurrent');
   if (floatQCurrent) floatQCurrent.textContent = no;
-  // Scroll ke atas
-  window.scrollTo(0, 0);
+  // Scroll area soal ke atas (bukan window)
+  var scrollArea = document.getElementById('examScrollArea');
+  if (scrollArea) { scrollArea.scrollTop = 0; }
+  else { window.scrollTo(0, 0); }
   // Update highlight tombol drawer
   syncDrawerButtons();
 }
@@ -405,10 +405,22 @@ function jumpAndClose(no) {
 <div id="examContentWrap" class="<%= onePerPage ? '' : 'space-y-6' %>">
 <% if (onePerPage) { %>
 <style>
-  /* Pastikan scroll bisa bekerja di semua kondisi */
-  html { height: auto !important; overflow-y: scroll !important; }
-  body { height: auto !important; min-height: 100vh; overflow-y: visible !important; }
+  /* Mode 1 soal: layout fixed — floating bar atas, nav bar bawah, soal di tengah bisa scroll */
+  html { height: 100% !important; overflow: hidden !important; }
+  body { height: 100% !important; overflow: hidden !important; }
+  #examScrollArea {
+    position: fixed;
+    top: 56px;      /* tinggi floating bar */
+    left: 0; right: 0;
+    bottom: 60px;   /* tinggi nav bar bawah */
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 16px 8px;
+    box-sizing: border-box;
+    background: #f1f5f9;
+  }
 </style>
+<div id="examScrollArea">
 <% } %>
     <% questions.forEach((q, idx) => { 
       const colors = [
@@ -697,8 +709,7 @@ function jumpAndClose(no) {
   </div>
 </div>
 <% if (onePerPage) { %>
-<!-- Spacer bawah global — satu saja, selalu ada, cukup untuk nav bar bawah -->
-<div style="height:110px;flex-shrink:0;"></div>
+</div><!-- end examScrollArea -->
 <% } %>
 
 <script>
