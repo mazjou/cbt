@@ -955,9 +955,9 @@ router.post('/attempts/:id/violation', async (req, res) => {
       // KUNCI layar — JANGAN auto-submit, jawaban tetap tersimpan
       const token = Math.random().toString(36).substring(2, 8).toUpperCase();
       await pool.query(
-        `UPDATE attempts SET is_locked=true, unlock_token=:token, locked_at=now()
+        `UPDATE attempts SET is_locked=true, unlock_token=:token, locked_at=now(), lock_violation_count=:count
          WHERE id=:aid;`,
-        { token, aid: attemptId }
+        { token, aid: attemptId, count }
       );
       return res.json({ ok: true, logged: true, max: maxV, count, locked: true, needToken: true });
     }
@@ -973,22 +973,17 @@ router.get('/attempts/:id/lock-status', async (req, res) => {
   const attemptId = req.params.id;
   if (!/^\d+$/.test(String(attemptId))) return res.status(404).json({ ok: false });
   const [[attempt]] = await pool.query(
-    `SELECT id, status, is_locked FROM attempts WHERE id=:aid AND student_id=:sid LIMIT 1;`,
+    `SELECT id, status, is_locked, COALESCE(lock_violation_count, 0) AS lock_violation_count
+     FROM attempts WHERE id=:aid AND student_id=:sid LIMIT 1;`,
     { aid: attemptId, sid: user.id }
   );
   if (!attempt) return res.status(404).json({ ok: false });
-  // Ambil jumlah pelanggaran sejak terakhir unlock
-  let violationCount = 0;
-  try {
-    const [[vc]] = await pool.query(
-      `SELECT COUNT(*) AS c FROM attempt_violations
-       WHERE attempt_id=:aid
-       AND created_at > COALESCE((SELECT locked_at FROM attempts WHERE id=:aid),'1970-01-01')`,
-      { aid: attemptId }
-    );
-    violationCount = Number(vc?.c || 0);
-  } catch(_) {}
-  return res.json({ ok: true, locked: attempt.is_locked === true, status: attempt.status, violation_count: violationCount });
+  return res.json({
+    ok: true,
+    locked: attempt.is_locked === true,
+    status: attempt.status,
+    violation_count: Number(attempt.lock_violation_count || 0)
+  });
 });
 
 // Siswa submit token unlock (tidak lagi digunakan — guru membuka kunci langsung dari dashboard)
