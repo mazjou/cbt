@@ -977,7 +977,18 @@ router.get('/attempts/:id/lock-status', async (req, res) => {
     { aid: attemptId, sid: user.id }
   );
   if (!attempt) return res.status(404).json({ ok: false });
-  return res.json({ ok: true, locked: attempt.is_locked === true, status: attempt.status });
+  // Ambil jumlah pelanggaran sejak terakhir unlock
+  let violationCount = 0;
+  try {
+    const [[vc]] = await pool.query(
+      `SELECT COUNT(*) AS c FROM attempt_violations
+       WHERE attempt_id=:aid
+       AND created_at > COALESCE((SELECT locked_at FROM attempts WHERE id=:aid),'1970-01-01')`,
+      { aid: attemptId }
+    );
+    violationCount = Number(vc?.c || 0);
+  } catch(_) {}
+  return res.json({ ok: true, locked: attempt.is_locked === true, status: attempt.status, violation_count: violationCount });
 });
 
 // Siswa submit token unlock (tidak lagi digunakan — guru membuka kunci langsung dari dashboard)

@@ -503,8 +503,14 @@ function jumpAndClose(no) {
             </div>
           <% } else if (q.question_type === 'MULTI_TF') { %>
             <%# Data anchor for JS init — EJS renders neutral classes only; JS (H7) restores active state %>
+            <%
+              var allOptIds = q.options.filter(function(o){ return o.option_text || o.option_image; }).map(function(o){ return o.id; });
+              var benarIds = q.chosen_option_ids || [];
+              var salahIds = q.chosen_option_ids !== null ? allOptIds.filter(function(id){ return !benarIds.includes(id); }) : [];
+            %>
             <span id="multitf_data_<%= q.id %>"
-              data-ids="<%= q.chosen_option_ids !== null ? JSON.stringify(q.chosen_option_ids) : 'null' %>"
+              data-ids="<%= q.chosen_option_ids !== null ? JSON.stringify(benarIds) : 'null' %>"
+              data-salah-ids="<%= JSON.stringify(salahIds) %>"
               class="hidden"></span>
             <div class="overflow-hidden rounded-xl" style="border:2px solid #cbd5e1;">
               <table class="w-full text-sm" style="border-collapse:collapse;">
@@ -777,7 +783,21 @@ function jumpAndClose(no) {
     }
   }
   
-  // Timer — hitung endAt dengan benar
+  // Bersihkan backup localStorage dari attempt LAIN milik exam yang sama
+  // agar jawaban lama tidak ter-restore ke attempt baru
+  (function cleanOldBackups() {
+    try {
+      var currentKey = BACKUP_KEY;
+      var examId = '<%= attempt.exam_id %>';
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.startsWith('exam_backup_') && k !== currentKey) {
+          // Hapus backup attempt lain (mungkin dari exam yang sama, attempt ID berbeda)
+          localStorage.removeItem(k);
+        }
+      }
+    } catch(_) {}
+  })();
   // started_at tersimpan sebagai waktu lokal (WIB), parse dengan hati-hati
   const startedAtRaw = '<%= attempt.started_at instanceof Date ? attempt.started_at.toISOString() : String(attempt.started_at).replace(" ", "T") %>';
   const durationMinutes = Number('<%= attempt.duration_minutes %>');
@@ -1969,7 +1989,7 @@ function jumpAndClose(no) {
       const r = await fetch(`/student/attempts/${anti.attemptId}/lock-status`);
       const d = await r.json();
       if (d.ok && d.locked) {
-        showLockScreen('?', anti.max);
+        showLockScreen(d.violation_count || '?', anti.max);
       }
     } catch(_) {}
   })();
