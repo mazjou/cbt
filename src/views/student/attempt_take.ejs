@@ -587,8 +587,11 @@ function jumpAndClose(no) {
       <!-- Navigasi Prev/Next — hanya di mode 1 soal per halaman -->
       <div class="q-nav flex items-center justify-between gap-3 mt-4 mb-6<%= idx > 0 ? ' hidden' : '' %>" data-nav-no="<%= q.no %>">
         <% if (idx > 0) { %>
-          <button type="button" onclick="showQuestion(<%= q.no - 1 %>)"
-            style="touch-action:manipulation;"
+          <button type="button"
+            ontouchstart="this._touched=true"
+            ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no - 1 %>);}"
+            onclick="showQuestion(<%= q.no - 1 %>)"
+            style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
             class="flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-all shadow-sm">
             ← Sebelumnya
           </button>
@@ -597,8 +600,11 @@ function jumpAndClose(no) {
         <% } %>
         <span class="text-sm font-semibold text-slate-500"><%= q.no %> / <%= totalQ %></span>
         <% if (idx < totalQ - 1) { %>
-          <button type="button" onclick="showQuestion(<%= q.no + 1 %>)"
-            style="touch-action:manipulation;"
+          <button type="button"
+            ontouchstart="this._touched=true"
+            ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no + 1 %>);}"
+            onclick="showQuestion(<%= q.no + 1 %>)"
+            style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
             class="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold transition-all shadow-md">
             Selanjutnya →
           </button>
@@ -2052,128 +2058,135 @@ function showSubmitConfirmModal(onConfirm) {
 <div id="imageZoomModal" class="fixed inset-0 z-[99998]"
   style="display:none; background:rgba(0,0,0,0.93);">
 
-  <!-- Tombol TUTUP — pojok kanan atas, besar dan jelas -->
-  <button onclick="closeImageZoom()" type="button"
-    style="position:absolute;top:12px;right:12px;z-index:10;
-           width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
-           background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;">
+  <!-- Tombol TUTUP pojok kanan atas -->
+  <button type="button" id="btnZoomClose"
+    style="position:absolute;top:12px;right:12px;z-index:20;
+           width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,0.5);
+           cursor:pointer;background:rgba(60,60,60,0.9);
+           display:flex;align-items:center;justify-content:center;
+           touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
     <svg width="22" height="22" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
     </svg>
   </button>
 
-  <!-- Area scroll — gambar di tengah, scroll saat besar -->
+  <!-- Area scroll gambar -->
   <div id="imageZoomScroll"
-    style="position:absolute;top:0;left:0;right:0;bottom:64px;
+    style="position:absolute;top:0;left:0;right:0;bottom:70px;
            overflow:auto;display:flex;align-items:center;justify-content:center;">
     <div id="imageZoomWrapper"
       style="display:flex;align-items:center;justify-content:center;
-             min-width:100%;min-height:100%;padding:56px 12px 12px;box-sizing:border-box;">
+             min-width:100%;min-height:100%;padding:60px 12px 12px;box-sizing:border-box;">
       <img id="imageZoomImg" src="" alt="Zoom"
         style="display:block;border-radius:10px;user-select:none;
-               box-shadow:0 8px 40px rgba(0,0,0,0.6);
                width:90vw;height:auto;max-width:none;"
         draggable="false" />
     </div>
   </div>
 
-  <!-- Kontrol zoom bawah -->
-  <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
-              display:flex;align-items:center;gap:10px;
-              background:rgba(0,0,0,0.75);border-radius:20px;
-              padding:8px 16px;backdrop-filter:blur(8px);">
-    <button onclick="zoomOut()" type="button"
-      style="width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;
-             background:rgba(255,255,255,0.2);color:white;font-size:24px;font-weight:900;
-             display:flex;align-items:center;justify-content:center;">−</button>
+  <!-- Kontrol zoom bawah — tanpa backdrop-filter agar kompatibel semua HP -->
+  <div id="zoomControls"
+    style="position:absolute;bottom:0;left:0;right:0;height:70px;
+           background:rgba(20,20,20,0.95);
+           display:flex;align-items:center;justify-content:center;gap:8px;">
+    <button type="button" id="btnZoomOut"
+      style="width:48px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,0.3);
+             cursor:pointer;background:rgba(255,255,255,0.15);color:white;
+             font-size:26px;font-weight:900;line-height:1;
+             touch-action:manipulation;-webkit-tap-highlight-color:transparent;">−</button>
     <span id="zoomLevelText"
-      style="color:white;font-size:14px;font-weight:700;min-width:48px;text-align:center;">100%</span>
-    <button onclick="zoomIn()" type="button"
-      style="width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;
-             background:rgba(255,255,255,0.2);color:white;font-size:24px;font-weight:900;
-             display:flex;align-items:center;justify-content:center;">+</button>
-    <button onclick="zoomReset()" type="button"
-      style="width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;
-             background:rgba(255,255,255,0.2);color:white;font-size:18px;font-weight:700;
-             display:flex;align-items:center;justify-content:center;">↺</button>
-    <button onclick="closeImageZoom()" type="button"
-      style="width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;
-             background:rgba(239,68,68,0.7);color:white;font-size:13px;font-weight:700;
-             display:flex;align-items:center;justify-content:center;">✕ Tutup</button>
+      style="color:white;font-size:14px;font-weight:700;min-width:52px;text-align:center;">100%</span>
+    <button type="button" id="btnZoomIn"
+      style="width:48px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,0.3);
+             cursor:pointer;background:rgba(255,255,255,0.15);color:white;
+             font-size:26px;font-weight:900;line-height:1;
+             touch-action:manipulation;-webkit-tap-highlight-color:transparent;">+</button>
+    <button type="button" id="btnZoomReset"
+      style="width:48px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,0.3);
+             cursor:pointer;background:rgba(255,255,255,0.15);color:white;
+             font-size:18px;font-weight:700;line-height:1;
+             touch-action:manipulation;-webkit-tap-highlight-color:transparent;">↺</button>
+    <button type="button" id="btnZoomClose2"
+      style="width:72px;height:48px;border-radius:12px;border:none;
+             cursor:pointer;background:rgba(220,38,38,0.85);color:white;
+             font-size:13px;font-weight:700;line-height:1;
+             touch-action:manipulation;-webkit-tap-highlight-color:transparent;">✕ Tutup</button>
   </div>
 </div>
 
 <script>
 (function() {
-  // State zoom — persistent, tidak reset sendiri
-  let _zoomW   = 90;  // lebar gambar dalam % dari vw
-  const STEP   = 20;
-  const MIN_W  = 30;
-  const MAX_W  = 350;
+  var _zoomW  = 90;
+  var STEP    = 20;
+  var MIN_W   = 30;
+  var MAX_W   = 350;
 
-  // Ref elemen
-  function img()     { return document.getElementById('imageZoomImg'); }
-  function wrapper() { return document.getElementById('imageZoomWrapper'); }
-  function modal()   { return document.getElementById('imageZoomModal'); }
-  function label()   { return document.getElementById('zoomLevelText'); }
+  function getImg()     { return document.getElementById('imageZoomImg'); }
+  function getWrapper() { return document.getElementById('imageZoomWrapper'); }
+  function getModal()   { return document.getElementById('imageZoomModal'); }
+  function getLabel()   { return document.getElementById('zoomLevelText'); }
 
   function _applyZoom() {
-    const px = Math.round(window.innerWidth * _zoomW / 100);
-    img().style.width = px + 'px';
-    const isLarge = _zoomW > 100;
-    if (isLarge) {
-      // Gambar lebih lebar dari layar — mulai dari kiri agar bisa scroll ke kanan
-      wrapper().style.minWidth      = (px + 32) + 'px';
-      wrapper().style.minHeight     = 'auto';
-      wrapper().style.justifyContent = 'flex-start';
-      wrapper().style.alignItems     = 'flex-start';
-      wrapper().style.paddingLeft    = '16px';
+    var px = Math.round(window.innerWidth * _zoomW / 100);
+    getImg().style.width = px + 'px';
+    if (_zoomW > 100) {
+      getWrapper().style.minWidth       = (px + 32) + 'px';
+      getWrapper().style.minHeight      = 'auto';
+      getWrapper().style.justifyContent = 'flex-start';
+      getWrapper().style.alignItems     = 'flex-start';
+      getWrapper().style.paddingLeft    = '16px';
     } else {
-      // Gambar muat di layar — tetap di tengah
-      wrapper().style.minWidth      = '100%';
-      wrapper().style.minHeight     = '100%';
-      wrapper().style.justifyContent = 'center';
-      wrapper().style.alignItems     = 'center';
-      wrapper().style.paddingLeft    = '12px';
+      getWrapper().style.minWidth       = '100%';
+      getWrapper().style.minHeight      = '100%';
+      getWrapper().style.justifyContent = 'center';
+      getWrapper().style.alignItems     = 'center';
+      getWrapper().style.paddingLeft    = '12px';
     }
-    label().textContent = Math.round(_zoomW / 90 * 100) + '%';
+    getLabel().textContent = Math.round(_zoomW / 90 * 100) + '%';
   }
 
   window.openImageZoom = function(src) {
-    _zoomW = 90; // reset zoom ke 100% saat buka
-    img().src = src;
+    _zoomW = 90;
+    getImg().src = src;
     _applyZoom();
-    modal().style.display = 'block';
+    getModal().style.display = 'block';
     document.body.style.overflow = 'hidden';
-    document.getElementById('imageZoomScroll').scrollTop = 0;
-    document.getElementById('imageZoomScroll').scrollLeft = 0;
+    var sc = document.getElementById('imageZoomScroll');
+    sc.scrollTop = 0; sc.scrollLeft = 0;
   };
 
   window.closeImageZoom = function() {
-    modal().style.display = 'none';
+    getModal().style.display = 'none';
     document.body.style.overflow = '';
   };
 
-  window.zoomIn = function() {
-    _zoomW = Math.min(MAX_W, _zoomW + STEP);
-    _applyZoom();
-  };
+  window.zoomIn  = function() { _zoomW = Math.min(MAX_W, _zoomW + STEP); _applyZoom(); };
+  window.zoomOut = function() { _zoomW = Math.max(MIN_W, _zoomW - STEP); _applyZoom(); };
+  window.zoomReset = function() { _zoomW = 90; _applyZoom(); };
 
-  window.zoomOut = function() {
-    _zoomW = Math.max(MIN_W, _zoomW - STEP);
-    _applyZoom();
-  };
+  // Pasang event listener dengan touchend untuk kompatibilitas semua HP
+  function addTapListener(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var _t = false;
+    el.addEventListener('touchstart', function(e) { _t = true; e.stopPropagation(); }, { passive: true });
+    el.addEventListener('touchend',   function(e) {
+      if (_t) { _t = false; e.preventDefault(); e.stopPropagation(); fn(); }
+    });
+    el.addEventListener('click', function(e) { e.stopPropagation(); fn(); });
+  }
 
-  window.zoomReset = function() {
-    _zoomW = 90;
-    _applyZoom();
-  };
+  addTapListener('btnZoomClose',  window.closeImageZoom);
+  addTapListener('btnZoomClose2', window.closeImageZoom);
+  addTapListener('btnZoomOut',    window.zoomOut);
+  addTapListener('btnZoomIn',     window.zoomIn);
+  addTapListener('btnZoomReset',  window.zoomReset);
 
-  // Pinch-to-zoom mobile — listener sekali saja di scroll container
-  const scroll = document.getElementById('imageZoomScroll');
-  let _pinchStart = 0, _pinchZoomStart = 90;
+  // Pinch-to-zoom mobile
+  var sc = document.getElementById('imageZoomScroll');
+  var _pinchStart = 0, _pinchZoomStart = 90;
 
-  scroll.addEventListener('touchstart', function(e) {
+  sc.addEventListener('touchstart', function(e) {
     if (e.touches.length === 2) {
       _pinchStart     = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
@@ -2183,10 +2196,10 @@ function showSubmitConfirmModal(onConfirm) {
     }
   }, { passive: true });
 
-  scroll.addEventListener('touchmove', function(e) {
+  sc.addEventListener('touchmove', function(e) {
     if (e.touches.length === 2) {
       e.preventDefault();
-      const dist  = Math.hypot(
+      var dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
@@ -2195,10 +2208,10 @@ function showSubmitConfirmModal(onConfirm) {
     }
   }, { passive: false });
 
-  // Double tap zoom
-  let _lastTap = 0;
-  document.getElementById('imageZoomImg').addEventListener('touchend', function() {
-    const now = Date.now();
+  // Double tap
+  var _lastTap = 0;
+  getImg().addEventListener('touchend', function(e) {
+    var now = Date.now();
     if (now - _lastTap < 300) {
       _zoomW = _zoomW > 100 ? 90 : 180;
       _applyZoom();
@@ -2206,14 +2219,14 @@ function showSubmitConfirmModal(onConfirm) {
     _lastTap = now;
   });
 
-  // Scroll wheel desktop — pasang di modal saja, bukan document
-  modal().addEventListener('wheel', function(e) {
+  // Scroll wheel desktop
+  getModal().addEventListener('wheel', function(e) {
     e.preventDefault();
     if (e.deltaY < 0) window.zoomIn();
     else window.zoomOut();
   }, { passive: false });
 
-  // Escape tutup
+  // Escape
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') window.closeImageZoom();
   });
