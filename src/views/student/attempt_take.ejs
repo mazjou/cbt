@@ -615,10 +615,10 @@ function jumpAndClose(no) {
 
       <% if (onePerPage) { %>
       <!-- Navigasi Prev/Next — compact bar bawah seperti referensi -->
-      <div class="q-nav<%= idx > 0 ? ' hidden' : '' %>" data-nav-no="<%= q.no %>"
+      <div class="q-nav" data-nav-no="<%= q.no %>"
         style="position:fixed;bottom:0;left:0;right:0;z-index:30;
                background:rgba(255,255,255,0.97);border-top:1px solid #e2e8f0;
-               display:flex;align-items:center;justify-content:space-between;
+               display:<%= idx === 0 ? 'flex' : 'none' %>;align-items:center;justify-content:space-between;
                padding:8px 16px;gap:8px;">
         <!-- Tombol Sebelumnya -->
         <% if (idx > 0) { %>
@@ -665,21 +665,30 @@ function jumpAndClose(no) {
             </svg>
           </button>
         <% } else { %>
-          <!-- Soal terakhir: tombol kumpulkan compact -->
-          <button type="button"
-            ontouchstart="this._touched=true"
-            ontouchend="if(this._touched){this._touched=false;document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}));}"
-            onclick="document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}))"
-            style="height:44px;padding:0 16px;border-radius:12px;border:none;
-                   background:linear-gradient(135deg,#059669,#0d9488);
-                   color:white;font-size:13px;font-weight:700;cursor:pointer;
-                   touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
-            ✓ Selesai
-          </button>
+          <!-- Soal terakhir: tombol kumpulkan compact — cek submit lock -->
+          <% if (attempt.submit_unlock_before > 0) { %>
+            <button type="button" disabled id="submitBtnLast"
+              style="height:44px;padding:0 12px;border-radius:12px;border:none;
+                     background:linear-gradient(135deg,#94a3b8,#64748b);
+                     color:white;font-size:12px;font-weight:700;cursor:not-allowed;
+                     opacity:0.7;touch-action:manipulation;">
+              <span id="submitBtnLastText">⏳ Belum Aktif</span>
+            </button>
+          <% } else { %>
+            <button type="button"
+              ontouchend="event.preventDefault();document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}));"
+              onclick="document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}))"
+              style="height:44px;padding:0 16px;border-radius:12px;border:none;
+                     background:linear-gradient(135deg,#059669,#0d9488);
+                     color:white;font-size:13px;font-weight:700;cursor:pointer;
+                     touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+              ✓ Selesai
+            </button>
+          <% } %>
         <% } %>
       </div>
       <!-- Spacer agar konten tidak tertutup nav bar bawah -->
-      <div class="<%= idx > 0 ? 'hidden' : '' %> h-16" data-spacer-no="<%= q.no %>"></div>
+      <div style="display:<%= idx === 0 ? 'block' : 'none' %>;height:64px;" data-spacer-no="<%= q.no %>"></div>
       <% } %>
 
     <% }) %>
@@ -2243,6 +2252,11 @@ function showSubmitConfirmModal(onConfirm) {
     _applyZoom();
     getModal().style.display = 'block';
     document.body.style.overflow = 'hidden';
+    // Sembunyikan nav bar ujian agar tidak menutupi kontrol zoom
+    document.querySelectorAll('.q-nav').forEach(function(n) {
+      n.dataset.wasVisible = n.style.display;
+      n.style.display = 'none';
+    });
     var sc = document.getElementById('imageZoomScroll');
     sc.scrollTop = 0; sc.scrollLeft = 0;
   };
@@ -2250,6 +2264,13 @@ function showSubmitConfirmModal(onConfirm) {
   window.closeImageZoom = function() {
     getModal().style.display = 'none';
     document.body.style.overflow = '';
+    // Kembalikan nav bar ujian
+    document.querySelectorAll('.q-nav').forEach(function(n) {
+      if (n.dataset.wasVisible !== undefined) {
+        n.style.display = n.dataset.wasVisible || 'none';
+        delete n.dataset.wasVisible;
+      }
+    });
   };
 
   window.zoomIn  = function() { _zoomW = Math.min(MAX_W, _zoomW + STEP); _applyZoom(); };
