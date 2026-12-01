@@ -408,10 +408,10 @@ function jumpAndClose(no) {
 <div id="examContentWrap" class="<%= onePerPage ? '' : 'space-y-6' %>">
 <% if (onePerPage) { %>
 <style>
-  /* Mode 1 soal: kurangi padding layout agar soal tidak terlalu jauh dari timer */
-  main { padding-top: 4px !important; padding-bottom: 0 !important; }
-  /* Pastikan body bisa scroll */
+  /* Mode 1 soal: pastikan body bisa scroll bebas */
   html, body { overflow-y: auto !important; overflow-x: hidden !important; }
+  /* Footer disembunyikan saat mode 1 soal untuk hemat ruang */
+  footer { display: none !important; }
 </style>
 <% } %>
     <% questions.forEach((q, idx) => { 

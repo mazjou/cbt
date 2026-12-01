@@ -830,7 +830,7 @@ router.get('/attempts/:id', async (req, res) => {
     };
   });
 
-  res.render('student/attempt_take', { title: 'Mengerjakan Ujian', attempt, questions, user });
+  res.render('student/attempt_take', { title: 'Mengerjakan Ujian', attempt, questions, user, isExamPage: true });
 });
 
 router.post('/attempts/:id/answer', async (req, res) => {
