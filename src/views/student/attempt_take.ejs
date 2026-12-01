@@ -7,7 +7,7 @@
 nav, header, footer { display: none !important; }
 main { padding-top: 0 !important; padding-bottom: 0.5rem !important; margin-top: 0 !important; }
 div.min-h-full { min-height: unset !important; }
-#examContentWrap { padding-top: 0; }
+#examContentWrap { padding-top: 0; font-size: var(--exam-font-size, 15px); }
 /* Hilangkan 300ms tap delay di HP untuk semua tombol */
 button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipulation; }
 </style>
@@ -2389,16 +2389,17 @@ var currentFs = localStorage.getItem('examFontSize') || 'md';
 function setFontSize(size) {
   currentFs = size;
   localStorage.setItem('examFontSize', size);
-  document.getElementById('examContentWrap').style.fontSize = fontSizes[size];
+  // Gunakan CSS variable agar tidak trigger re-layout pada input state
+  document.documentElement.style.setProperty('--exam-font-size', fontSizes[size]);
   ['sm','md','lg'].forEach(function(s) {
     var btn = document.getElementById('fsBtn-'+s);
     if (!btn) return;
     if (s === size) {
       btn.classList.add('bg-white','text-indigo-600','shadow-sm');
-      btn.classList.remove('text-slate-500');
+      btn.classList.remove('text-slate-400');
     } else {
       btn.classList.remove('bg-white','text-indigo-600','shadow-sm');
-      btn.classList.add('text-slate-500');
+      btn.classList.add('text-slate-400');
     }
   });
 }
