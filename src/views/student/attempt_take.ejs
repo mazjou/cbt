@@ -166,8 +166,8 @@ button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipu
   </div>
 </div>
 
-<!-- Spacer agar konten tidak tertutup floating bar — lebih kecil -->
-<div class="h-2"></div>
+<!-- Spacer atas: kompensasi floating bar yang position:fixed -->
+<div style="height:60px;"></div>
 <!-- Timer hidden — nilai di-sync dari JS ke floating bar -->
 <span id="timer" class="hidden"></span>
 <span id="answeredCount" class="hidden">0</span>
@@ -695,7 +695,7 @@ function jumpAndClose(no) {
         <% } %>
       </div>
       <!-- Spacer agar konten tidak tertutup nav bar bawah -->
-      <div style="display:<%= idx === 0 ? 'block' : 'none' %>;height:80px;" data-spacer-no="<%= q.no %>"></div>
+      <div style="display:<%= idx === 0 ? 'block' : 'none' %>;height:100px;" data-spacer-no="<%= q.no %>"></div>
       <% } %>
 
     <% }) %>
