@@ -415,9 +415,10 @@ function jumpAndClose(no) {
     bottom: 60px;   /* tinggi nav bar bawah */
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 10px 16px 10px;
+    padding: 16px 16px 10px;
     box-sizing: border-box;
     background: #f1f5f9;
+    z-index: 1;     /* di bawah floating bar (z-40) dan nav bar (z-30) */
   }
 </style>
 <div id="examScrollArea">
@@ -632,7 +633,7 @@ function jumpAndClose(no) {
       <% if (onePerPage) { %>
       <!-- Navigasi Prev/Next — compact bar bawah seperti referensi -->
       <div class="q-nav" data-nav-no="<%= q.no %>"
-        style="position:fixed;bottom:0;left:0;right:0;z-index:30;
+        style="position:fixed;bottom:0;left:0;right:0;z-index:35;
                background:rgba(255,255,255,0.97);border-top:1px solid #e2e8f0;
                display:<%= idx === 0 ? 'flex' : 'none' %>;align-items:center;justify-content:space-between;
                padding:8px 16px;gap:8px;">
