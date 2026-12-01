@@ -1695,10 +1695,20 @@ function jumpAndClose(no) {
   async function reportViolation(type, details) {
     if (anti.max === 0) return; // anti-cheat dinonaktifkan
     if (anti.locked) return;
-    const key = type + '::' + (details || '');
+    // Dedup: gunakan TYPE saja sebagai key (bukan details), window 5 detik
+    // Mencegah fullscreenchange + webkitfullscreenchange + visibilitychange
+    // yang terpicu bersamaan dihitung sebagai 3 pelanggaran terpisah
+    const key = type; // hanya type, abaikan details untuk dedup
     const last = anti.sentAt.get(key) || 0;
-    if (nowMs() - last < 2000) return;
+    if (nowMs() - last < 5000) return;
     anti.sentAt.set(key, nowMs());
+    // Juga dedup lintas kategori "keluar layar": fullscreen dan visibility dalam 5 detik = 1 pelanggaran
+    const SCREEN_LEAVE_TYPES = ['Keluar Fullscreen', 'Pindah Tab/Aplikasi'];
+    if (SCREEN_LEAVE_TYPES.includes(type)) {
+      const lastScreenLeave = anti.sentAt.get('__screen_leave__') || 0;
+      if (nowMs() - lastScreenLeave < 5000) return;
+      anti.sentAt.set('__screen_leave__', nowMs());
+    }
     anti.localCount += 1;
 
     try {
@@ -1911,12 +1921,14 @@ function jumpAndClose(no) {
     }
   });
   document.addEventListener('webkitfullscreenchange', () => {
-    if (isIOS) return; // iOS tidak trigger event ini dengan benar
+    if (isIOS) return;
     updateFsBanner();
+    // Jangan laporkan jika fullscreenchange sudah menangani (Chrome trigger keduanya)
     if (!isFullscreen()) {
       if (fullscreenExited === false) {
         fullscreenExited = true;
-      } else {
+      } else if (!document.fullscreenElement && !document.fullscreenEnabled) {
+        // Hanya laporkan jika browser HANYA support webkit (bukan standard)
         reportViolation('Keluar Fullscreen', 'webkitfullscreenchange');
       }
     }
