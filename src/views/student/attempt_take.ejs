@@ -204,6 +204,11 @@ let currentQ = 1;
 
 function showQuestion(no) {
   if (!ONE_PER_PAGE) return;
+  // Debounce — cegah double call dalam 400ms
+  var now = Date.now();
+  if (showQuestion._last && now - showQuestion._last < 400) return;
+  showQuestion._last = now;
+
   // Sembunyikan semua section soal, nav bar, dan spacer
   document.querySelectorAll('.q-section').forEach(s => s.classList.add('hidden'));
   document.querySelectorAll('.q-nav').forEach(n => n.style.display = 'none');
@@ -618,8 +623,7 @@ function jumpAndClose(no) {
         <!-- Tombol Sebelumnya -->
         <% if (idx > 0) { %>
           <button type="button"
-            ontouchstart="this._touched=true"
-            ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no - 1 %>);}"
+            ontouchend="event.preventDefault();showQuestion(<%= q.no - 1 %>);"
             onclick="showQuestion(<%= q.no - 1 %>)"
             style="width:44px;height:44px;border-radius:12px;border:1.5px solid #cbd5e1;
                    background:white;cursor:pointer;display:flex;align-items:center;
@@ -649,8 +653,7 @@ function jumpAndClose(no) {
         <!-- Tombol Selanjutnya / Kumpulkan -->
         <% if (idx < totalQ - 1) { %>
           <button type="button"
-            ontouchstart="this._touched=true"
-            ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no + 1 %>);}"
+            ontouchend="event.preventDefault();showQuestion(<%= q.no + 1 %>);"
             onclick="showQuestion(<%= q.no + 1 %>)"
             style="width:44px;height:44px;border-radius:12px;border:none;
                    background:linear-gradient(135deg,#4f46e5,#7c3aed);
