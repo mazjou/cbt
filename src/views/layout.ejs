@@ -73,15 +73,15 @@
       }
     </script>
   </head>
-  <body class="h-full bg-slate-100 text-slate-900">
-    <div class="min-h-full">
+  <body class="<%= locals.isExamPage ? '' : 'h-full' %> bg-slate-100 text-slate-900">
+    <div class="<%= locals.isExamPage ? '' : 'min-h-full' %>">
       <%- include('partials/navbar') %>
       
       <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 <%= (locals.isExamPage) ? 'pt-1 pb-0' : 'py-8' %>">
         <%- include('partials/flash') %>
         <%- body %>
       </main>
-      <footer class="border-t border-slate-200">
+      <footer class="<%= locals.isExamPage ? 'hidden' : '' %> border-t border-slate-200">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 text-sm text-slate-500 flex items-center justify-between">
           <div>LMS SMKN 1 Kras</div>
           <div class="opacity-80">&copy; <span id="footer-year-main"></span> MRIT. All rights reserved.</div>

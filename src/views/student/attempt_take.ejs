@@ -408,10 +408,7 @@ function jumpAndClose(no) {
 <div id="examContentWrap" class="<%= onePerPage ? '' : 'space-y-6' %>">
 <% if (onePerPage) { %>
 <style>
-  /* Mode 1 soal: pastikan body bisa scroll bebas */
-  html, body { overflow-y: auto !important; overflow-x: hidden !important; }
-  /* Footer disembunyikan saat mode 1 soal untuk hemat ruang */
-  footer { display: none !important; }
+  /* Mode 1 soal: footer sudah hidden via layout, tidak perlu override tambahan */
 </style>
 <% } %>
     <% questions.forEach((q, idx) => { 
