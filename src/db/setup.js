@@ -51,6 +51,8 @@ async function main() {
     `ALTER TABLE questions ADD COLUMN IF NOT EXISTS question_pdf VARCHAR(255) NULL`,
     `ALTER TABLE exams ADD COLUMN IF NOT EXISTS max_questions INT NULL`,
     `ALTER TABLE exams ADD COLUMN IF NOT EXISTS one_question_per_page BOOLEAN NOT NULL DEFAULT FALSE`,
+    `ALTER TABLE panitia_ujian ALTER COLUMN nomor_ruang TYPE VARCHAR(255)`,
+    `ALTER TABLE panitia_ujian ALTER COLUMN jabatan TYPE VARCHAR(255)`,
     // Notifications columns
     `ALTER TABLE notifications ADD COLUMN IF NOT EXISTS sender_id INT NULL REFERENCES users(id) ON DELETE SET NULL`,
     `ALTER TABLE notifications ADD COLUMN IF NOT EXISTS sender_role VARCHAR(20) NULL`,
