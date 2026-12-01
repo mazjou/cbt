@@ -134,14 +134,36 @@ button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipu
     <% } %>
   </div>
 
-  <!-- Tombol Daftar Soal -->
-  <button onclick="toggleSoalDrawer()" type="button"
-    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95">
-    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
-    </svg>
-    <span>Daftar Soal</span>
-  </button>
+  <!-- Kanan: Pilihan ukuran font + Daftar Soal -->
+  <div class="flex items-center gap-1.5">
+    <!-- Tombol ukuran font -->
+    <div class="flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5">
+      <button type="button" id="fontSmBtn"
+        onclick="setFontSize('sm')"
+        style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;"
+        class="px-2 py-1 rounded-md text-xs font-bold text-slate-600 hover:bg-white transition-all"
+        title="Font kecil">A</button>
+      <button type="button" id="fontMdBtn"
+        onclick="setFontSize('md')"
+        style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;"
+        class="px-2 py-1 rounded-md text-sm font-bold text-slate-600 hover:bg-white transition-all bg-white shadow-sm"
+        title="Font sedang">A</button>
+      <button type="button" id="fontLgBtn"
+        onclick="setFontSize('lg')"
+        style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;"
+        class="px-2 py-1 rounded-md text-base font-bold text-slate-600 hover:bg-white transition-all"
+        title="Font besar">A</button>
+    </div>
+
+    <!-- Tombol Daftar Soal -->
+    <button onclick="toggleSoalDrawer()" type="button"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+      </svg>
+      <span class="hidden sm:inline">Daftar Soal</span>
+    </button>
+  </div>
 </div>
 
 <!-- Spacer agar konten tidak tertutup floating bar -->
@@ -182,14 +204,17 @@ let currentQ = 1;
 
 function showQuestion(no) {
   if (!ONE_PER_PAGE) return;
-  // Sembunyikan semua section soal dan nav
+  // Sembunyikan semua section soal, nav bar, dan spacer
   document.querySelectorAll('.q-section').forEach(s => s.classList.add('hidden'));
-  document.querySelectorAll('.q-nav').forEach(n => n.classList.add('hidden'));
+  document.querySelectorAll('.q-nav').forEach(n => n.style.display = 'none');
+  document.querySelectorAll('[data-spacer-no]').forEach(s => s.classList.add('hidden'));
   // Tampilkan soal yang dipilih
-  const sec = document.querySelector('.q-section[data-q-no="' + no + '"]');
-  const nav = document.querySelector('.q-nav[data-nav-no="' + no + '"]');
-  if (sec) sec.classList.remove('hidden');
-  if (nav) nav.classList.remove('hidden');
+  const sec    = document.querySelector('.q-section[data-q-no="' + no + '"]');
+  const nav    = document.querySelector('.q-nav[data-nav-no="' + no + '"]');
+  const spacer = document.querySelector('[data-spacer-no="' + no + '"]');
+  if (sec)    sec.classList.remove('hidden');
+  if (nav)    nav.style.display = 'flex';
+  if (spacer) spacer.classList.remove('hidden');
   currentQ = no;
   // Update floating bar indicator
   const floatQCurrent = document.getElementById('floatQCurrent');
@@ -584,47 +609,74 @@ function jumpAndClose(no) {
       </section>
 
       <% if (onePerPage) { %>
-      <!-- Navigasi Prev/Next — hanya di mode 1 soal per halaman -->
-      <div class="q-nav flex items-center justify-between gap-3 mt-4 mb-6<%= idx > 0 ? ' hidden' : '' %>" data-nav-no="<%= q.no %>">
+      <!-- Navigasi Prev/Next — compact bar bawah seperti referensi -->
+      <div class="q-nav<%= idx > 0 ? ' hidden' : '' %>" data-nav-no="<%= q.no %>"
+        style="position:fixed;bottom:0;left:0;right:0;z-index:30;
+               background:rgba(255,255,255,0.97);border-top:1px solid #e2e8f0;
+               display:flex;align-items:center;justify-content:space-between;
+               padding:8px 16px;gap:8px;">
+        <!-- Tombol Sebelumnya -->
         <% if (idx > 0) { %>
           <button type="button"
             ontouchstart="this._touched=true"
             ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no - 1 %>);}"
             onclick="showQuestion(<%= q.no - 1 %>)"
-            style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
-            class="flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-all shadow-sm">
-            ← Sebelumnya
+            style="width:44px;height:44px;border-radius:12px;border:1.5px solid #cbd5e1;
+                   background:white;cursor:pointer;display:flex;align-items:center;
+                   justify-content:center;touch-action:manipulation;
+                   -webkit-tap-highlight-color:transparent;">
+            <svg width="20" height="20" fill="none" stroke="#475569" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
           </button>
         <% } else { %>
-          <div></div>
+          <div style="width:44px;"></div>
         <% } %>
-        <span class="text-sm font-semibold text-slate-500"><%= q.no %> / <%= totalQ %></span>
+
+        <!-- Tengah: nomor soal + daftar soal -->
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+          <span style="font-size:14px;font-weight:700;color:#334155;">
+            <%= q.no %> / <%= totalQ %>
+          </span>
+          <button type="button" onclick="toggleSoalDrawer()"
+            style="font-size:11px;color:#6366f1;font-weight:600;
+                   background:none;border:none;cursor:pointer;
+                   touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+            ☰ Daftar soal
+          </button>
+        </div>
+
+        <!-- Tombol Selanjutnya / Kumpulkan -->
         <% if (idx < totalQ - 1) { %>
           <button type="button"
             ontouchstart="this._touched=true"
             ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no + 1 %>);}"
             onclick="showQuestion(<%= q.no + 1 %>)"
-            style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
-            class="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold transition-all shadow-md">
-            Selanjutnya →
+            style="width:44px;height:44px;border-radius:12px;border:none;
+                   background:linear-gradient(135deg,#4f46e5,#7c3aed);
+                   cursor:pointer;display:flex;align-items:center;
+                   justify-content:center;touch-action:manipulation;
+                   -webkit-tap-highlight-color:transparent;">
+            <svg width="20" height="20" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
           </button>
         <% } else { %>
-          <!-- Soal terakhir: tombol kumpulkan -->
-          <% if (attempt.submit_unlock_before > 0) { %>
-            <button type="button" disabled
-              class="flex items-center gap-2 px-5 py-3 rounded-xl font-semibold transition-all shadow-md cursor-not-allowed opacity-60"
-              style="background:linear-gradient(to right,#94a3b8,#64748b);color:white;"
-              id="submitBtnLast">
-              <span id="submitBtnLastText">Belum Aktif</span>
-            </button>
-          <% } else { %>
-            <button type="button" onclick="document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}))"
-              class="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold transition-all shadow-md">
-              Kumpulkan
-            </button>
-          <% } %>
+          <!-- Soal terakhir: tombol kumpulkan compact -->
+          <button type="button"
+            ontouchstart="this._touched=true"
+            ontouchend="if(this._touched){this._touched=false;document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}));}"
+            onclick="document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}))"
+            style="height:44px;padding:0 16px;border-radius:12px;border:none;
+                   background:linear-gradient(135deg,#059669,#0d9488);
+                   color:white;font-size:13px;font-weight:700;cursor:pointer;
+                   touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+            ✓ Selesai
+          </button>
         <% } %>
       </div>
+      <!-- Spacer agar konten tidak tertutup nav bar bawah -->
+      <div class="<%= idx > 0 ? 'hidden' : '' %> h-16" data-spacer-no="<%= q.no %>"></div>
       <% } %>
 
     <% }) %>
@@ -1152,6 +1204,30 @@ function jumpAndClose(no) {
   // updateAnswered() setelah restore loop agar MULTI_TF yang sudah dijawab ikut dihitung
   updateAnswered();
   syncDrawerButtons();
+
+  // ── Fungsi ukuran font soal ──────────────────────────────────────────────
+  var _fontSize = localStorage.getItem('exam_fontsize') || 'md';
+  function setFontSize(size) {
+    _fontSize = size;
+    localStorage.setItem('exam_fontsize', size);
+    var root = document.getElementById('examQuestionsContainer') || document.body;
+    // Terapkan ke teks soal dan opsi
+    document.querySelectorAll('.q-section .prose, .q-section .text-slate-700, .q-section .text-slate-900').forEach(function(el) {
+      el.style.fontSize = size === 'sm' ? '13px' : size === 'lg' ? '17px' : '15px';
+      el.style.lineHeight = size === 'sm' ? '1.5' : size === 'lg' ? '1.8' : '1.6';
+    });
+    // Update tombol aktif
+    ['sm','md','lg'].forEach(function(s) {
+      var btn = document.getElementById('font' + s.charAt(0).toUpperCase() + s.slice(1) + 'Btn');
+      if (btn) {
+        btn.style.background = s === size ? 'white' : '';
+        btn.style.boxShadow  = s === size ? '0 1px 3px rgba(0,0,0,0.15)' : '';
+        btn.style.color      = s === size ? '#4f46e5' : '#475569';
+      }
+    });
+  }
+  // Terapkan ukuran tersimpan saat halaman dimuat
+  setFontSize(_fontSize);
 
   // Autosave jawaban MCQ / TRUE_FALSE (radio biasa)
   document.querySelectorAll('input[type=radio]:not(.tf-radio)').forEach(r => {
@@ -1850,7 +1926,20 @@ function jumpAndClose(no) {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) reportViolation('Pindah Tab/Aplikasi', 'visibilitychange');
+    if (!document.hidden) return; // hanya proses saat layar disembunyikan
+    // Jangan catat pelanggaran jika:
+    // 1. Submit masih terkunci (siswa menunggu waktu kirim aktif)
+    // 2. HP mungkin sleep — cek dengan timeout singkat, kalau langsung visible lagi = sleep bukan pindah tab
+    const submitBtn = document.getElementById('submitBtn');
+    const isSubmitLocked = submitBtn && submitBtn.disabled && submitBtn.textContent.includes('Belum');
+    if (isSubmitLocked) return; // siswa sedang menunggu tombol kirim aktif, jangan hukum
+    // Grace period 2 detik — HP sleep biasanya langsung wake saat disentuh
+    setTimeout(() => {
+      if (document.hidden) {
+        // Masih tersembunyi setelah 2 detik = benar-benar pindah tab/aplikasi
+        reportViolation('Pindah Tab/Aplikasi', 'visibilitychange');
+      }
+    }, 2000);
   });
 
   // blur di HP sering terpicu saat keyboard virtual muncul/hilang — tidak laporkan
