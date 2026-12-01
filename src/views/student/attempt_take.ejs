@@ -592,34 +592,46 @@ function jumpAndClose(no) {
             ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no - 1 %>);}"
             onclick="showQuestion(<%= q.no - 1 %>)"
             style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
-            class="flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-all shadow-sm">
-            ← Sebelumnya
+            class="flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold transition-all shadow-sm text-lg">
+            &#8592;
           </button>
         <% } else { %>
-          <div></div>
+          <div class="w-11 h-11"></div>
         <% } %>
-        <span class="text-sm font-semibold text-slate-500"><%= q.no %> / <%= totalQ %></span>
+
+        <!-- Tengah: nomor soal + tombol daftar soal -->
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-base font-black text-slate-700 leading-none"><%= q.no %> / <%= totalQ %></span>
+          <button type="button" onclick="toggleSoalDrawer()"
+            style="touch-action:manipulation;"
+            class="flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            Daftar Soal
+          </button>
+        </div>
+
         <% if (idx < totalQ - 1) { %>
           <button type="button"
             ontouchstart="this._touched=true"
             ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no + 1 %>);}"
             onclick="showQuestion(<%= q.no + 1 %>)"
             style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
-            class="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold transition-all shadow-md">
-            Selanjutnya →
+            class="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold transition-all shadow-md text-lg">
+            &#8594;
           </button>
         <% } else { %>
           <!-- Soal terakhir: tombol kumpulkan -->
           <% if (attempt.submit_unlock_before > 0) { %>
             <button type="button" disabled
-              class="flex items-center gap-2 px-5 py-3 rounded-xl font-semibold transition-all shadow-md cursor-not-allowed opacity-60"
+              class="flex items-center justify-center px-4 py-2.5 rounded-xl font-semibold transition-all shadow-md cursor-not-allowed opacity-60 text-sm"
               style="background:linear-gradient(to right,#94a3b8,#64748b);color:white;"
               id="submitBtnLast">
               <span id="submitBtnLastText">Belum Aktif</span>
             </button>
           <% } else { %>
             <button type="button" onclick="document.getElementById('submitForm').dispatchEvent(new Event('submit',{cancelable:true}))"
-              class="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold transition-all shadow-md">
+              style="touch-action:manipulation;"
+              class="flex items-center justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold transition-all shadow-md text-sm">
               Kumpulkan
             </button>
           <% } %>
