@@ -6575,6 +6575,41 @@ router.post('/panitia/import', uploadImport.single('file'), async (req, res) => 
   res.redirect('/admin/panitia');
 });
 
+// GET — cetak kartu pengawas
+router.get('/panitia/print-cards-pengawas', async (req, res) => {
+  try {
+    const [panitia] = await pq(`
+      SELECT p.id, p.jabatan, p.nomor_ruang, p.keterangan,
+             u.id AS user_id, u.full_name, u.username, u.plain_password, u.profile_photo
+      FROM panitia_ujian p
+      JOIN users u ON u.id = p.user_id
+      WHERE p.is_active = true
+      ORDER BY u.full_name ASC
+    `);
+
+    if (!panitia.length) {
+      req.flash('error', 'Tidak ada panitia aktif untuk dicetak.');
+      return res.redirect('/admin/panitia');
+    }
+
+    const schoolInfo = {
+      name: process.env.SCHOOL_NAME || 'SMK Negeri 1 Kras',
+      address: process.env.SCHOOL_ADDRESS || 'Kediri, Jawa Timur',
+    };
+
+    res.render('admin/print_pengawas_cards', {
+      title: 'Cetak Kartu Pengawas',
+      panitia,
+      schoolInfo,
+      layout: false
+    });
+  } catch(e) {
+    console.error(e);
+    req.flash('error', 'Gagal memuat data cetak.');
+    res.redirect('/admin/panitia');
+  }
+});
+
 // GET — cetak kartu panitia
 router.get('/panitia/print-cards', async (req, res) => {
   try {
