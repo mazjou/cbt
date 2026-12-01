@@ -6387,7 +6387,7 @@ router.get('/panitia', async (req, res) => {
     const [guruBelum] = await pq(`
       SELECT u.id, u.full_name, u.username, u.role
       FROM users u
-      WHERE u.role IN ('TEACHER', 'TATA_USAHA') AND u.is_active = true
+      WHERE u.role IN ('TEACHER', 'TATA_USAHA', 'PRINCIPAL') AND u.is_active = true
         AND u.id NOT IN (SELECT user_id FROM panitia_ujian)
       ORDER BY u.role ASC, u.full_name ASC
     `);
@@ -6544,8 +6544,8 @@ router.post('/panitia/import', uploadImport.single('file'), async (req, res) => 
 
       if (!username) { errors++; continue; }
 
-      // Cari user berdasarkan username
-      const [users] = await pq(`SELECT id FROM users WHERE username=$1 AND role='TEACHER' LIMIT 1`, [username]);
+      // Cari user berdasarkan username — guru, TU, atau kepsek
+      const [users] = await pq(`SELECT id FROM users WHERE username=$1 AND role IN ('TEACHER','TATA_USAHA','PRINCIPAL') LIMIT 1`, [username]);
       if (!users.length) { errors++; continue; }
 
       const userId = users[0].id;
