@@ -1923,7 +1923,13 @@ function jumpAndClose(no) {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) reportViolation('Pindah Tab/Aplikasi', 'visibilitychange');
+    if (document.hidden) {
+      reportViolation('Pindah Tab/Aplikasi', 'visibilitychange');
+    } else {
+      // HP dibuka kembali / tab aktif kembali — reset idle timer
+      // agar tidak terkunci karena HP sleep (bukan kesalahan siswa)
+      _lastInteraction = Date.now();
+    }
   });
 
   // blur di HP sering terpicu saat keyboard virtual muncul/hilang — tidak laporkan
