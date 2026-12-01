@@ -408,6 +408,10 @@ function jumpAndClose(no) {
   /* Mode 1 soal: layout fixed — floating bar atas, nav bar bawah, soal di tengah bisa scroll */
   html { height: 100% !important; overflow: hidden !important; }
   body { height: 100% !important; overflow: hidden !important; }
+  /* Saat modal zoom gambar aktif — izinkan overflow di dalam modal */
+  #imageZoomModal { overflow: hidden; }
+  #imageZoomScroll { overflow: auto !important; -webkit-overflow-scrolling: touch !important; }
+  #zoomControls { overflow: visible; }
   #examScrollArea {
     position: fixed;
     top: 56px;      /* tinggi floating bar */
@@ -2269,20 +2273,22 @@ function showSubmitConfirmModal(onConfirm) {
     getImg().src = src;
     _applyZoom();
     getModal().style.display = 'block';
-    document.body.style.overflow = 'hidden';
-    // Sembunyikan nav bar ujian agar tidak menutupi kontrol zoom
+    // Sembunyikan examScrollArea dan nav bar agar modal zoom bisa tampil penuh
+    var sa = document.getElementById('examScrollArea');
+    if (sa) sa.style.display = 'none';
     document.querySelectorAll('.q-nav').forEach(function(n) {
       n.dataset.wasVisible = n.style.display;
       n.style.display = 'none';
     });
     var sc = document.getElementById('imageZoomScroll');
-    sc.scrollTop = 0; sc.scrollLeft = 0;
+    if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
   };
 
   window.closeImageZoom = function() {
     getModal().style.display = 'none';
-    document.body.style.overflow = '';
-    // Kembalikan nav bar ujian
+    // Kembalikan examScrollArea dan nav bar
+    var sa = document.getElementById('examScrollArea');
+    if (sa) sa.style.display = 'block';
     document.querySelectorAll('.q-nav').forEach(function(n) {
       if (n.dataset.wasVisible !== undefined) {
         n.style.display = n.dataset.wasVisible || 'none';
