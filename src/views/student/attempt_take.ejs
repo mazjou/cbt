@@ -1133,10 +1133,21 @@ function jumpAndClose(no) {
       }
     }
 
-    // Collect all Benar selections for this question
-    var selectedIds = Array.from(
+    // Collect all selections for this question (both Benar and Salah)
+    var selectedBenarIds = Array.from(
       document.querySelectorAll('.multitf-btn.multitf-active[data-multitf-qid="' + qid + '"][data-multitf-val="benar"]')
     ).map(function(b) { return Number(b.getAttribute('data-multitf-oid')); });
+
+    var selectedSalahIds = Array.from(
+      document.querySelectorAll('.multitf-btn.multitf-active[data-multitf-qid="' + qid + '"][data-multitf-val="salah"]')
+    ).map(function(b) { return Number(b.getAttribute('data-multitf-oid')); });
+
+    // Update data-ids dan data-salah-ids di anchor element agar restore akurat tanpa reload
+    var dataEl = document.getElementById('multitf_data_' + qid);
+    if (dataEl) {
+      dataEl.setAttribute('data-ids', JSON.stringify(selectedBenarIds));
+      dataEl.setAttribute('data-salah-ids', JSON.stringify(selectedSalahIds));
+    }
 
     updateAnswered();
     saveBackupToLocalStorage();
@@ -1144,7 +1155,7 @@ function jumpAndClose(no) {
     fetch('/student/attempts/<%= attempt.id %>/answer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question_id: Number(qid), option_ids: selectedIds })
+      body: JSON.stringify({ question_id: Number(qid), option_ids: selectedBenarIds })
     }).catch(function(e) {
       console.error('Autosave MULTI_TF failed:', e);
       toast('Koneksi terputus. Jawaban tersimpan di perangkat Anda.');
@@ -1152,29 +1163,39 @@ function jumpAndClose(no) {
   }
 
   // ===== MULTI_TF: restore button state from server data (H7) =====
-  // This is the sole authority for restoring active state on page load.
-  // EJS renders buttons with neutral classes only.
+  // data-ids = IDs yang dijawab Benar
+  // data-salah-ids = IDs yang dijawab Salah (disimpan lokal di DOM saat toggle)
   document.querySelectorAll('.multitf-btn[data-multitf-val="benar"]').forEach(function(benarBtn) {
     var qid = Number(benarBtn.getAttribute('data-multitf-qid'));
     var oid = Number(benarBtn.getAttribute('data-multitf-oid'));
     var dataEl = document.getElementById('multitf_data_' + qid);
     if (!dataEl) return;
     var idsRaw = dataEl.getAttribute('data-ids');
-    if (idsRaw === 'null' || idsRaw === null) return; // never answered — leave neutral
+    var salahIdsRaw = dataEl.getAttribute('data-salah-ids') || '[]';
+    if (idsRaw === 'null' || idsRaw === null) return;
 
-    var ids;
-    try { ids = JSON.parse(idsRaw); } catch(_) { return; }
-    if (!Array.isArray(ids)) return;
+    var benarIds, salahIds;
+    try { benarIds = JSON.parse(idsRaw); } catch(_) { return; }
+    try { salahIds = JSON.parse(salahIdsRaw); } catch(_) { salahIds = []; }
+    if (!Array.isArray(benarIds)) return;
 
-    if (ids.includes(oid)) {
-      // Student marked this statement Benar
+    var row = document.getElementById('multitf_row_' + qid + '_' + oid);
+    if (!row) return;
+    var salahBtn = row.querySelector('[data-multitf-val="salah"]');
+
+    if (benarIds.includes(oid)) {
       benarBtn.classList.add('multitf-active');
       benarBtn.style.background = '#10b981';
       benarBtn.style.border = '2px solid #059669';
       benarBtn.style.boxShadow = '0 1px 4px rgba(0,0,0,0.2)';
       benarBtn.querySelector('svg').setAttribute('stroke', 'white');
+    } else if (salahIds.includes(oid) && salahBtn) {
+      salahBtn.classList.add('multitf-active');
+      salahBtn.style.background = '#f43f5e';
+      salahBtn.style.border = '2px solid #e11d48';
+      salahBtn.style.boxShadow = '0 1px 4px rgba(0,0,0,0.2)';
+      salahBtn.querySelector('svg').setAttribute('stroke', 'white');
     }
-    // Statements NOT in ids remain neutral
   });
 
   // updateAnswered() setelah restore loop agar MULTI_TF yang sudah dijawab ikut dihitung
