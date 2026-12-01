@@ -209,23 +209,20 @@ function showQuestion(no) {
   if (showQuestion._last && now - showQuestion._last < 400) return;
   showQuestion._last = now;
 
-  // Sembunyikan semua section soal, nav bar, dan spacer
+  // Sembunyikan semua section soal dan nav bar
   document.querySelectorAll('.q-section').forEach(s => s.classList.add('hidden'));
   document.querySelectorAll('.q-nav').forEach(n => n.style.display = 'none');
-  document.querySelectorAll('[data-spacer-no]').forEach(s => s.classList.add('hidden'));
   // Tampilkan soal yang dipilih
-  const sec    = document.querySelector('.q-section[data-q-no="' + no + '"]');
-  const nav    = document.querySelector('.q-nav[data-nav-no="' + no + '"]');
-  const spacer = document.querySelector('[data-spacer-no="' + no + '"]');
-  if (sec)    sec.classList.remove('hidden');
-  if (nav)    nav.style.display = 'flex';
-  if (spacer) spacer.classList.remove('hidden');
+  const sec = document.querySelector('.q-section[data-q-no="' + no + '"]');
+  const nav = document.querySelector('.q-nav[data-nav-no="' + no + '"]');
+  if (sec) sec.classList.remove('hidden');
+  if (nav) nav.style.display = 'flex';
   currentQ = no;
   // Update floating bar indicator
   const floatQCurrent = document.getElementById('floatQCurrent');
   if (floatQCurrent) floatQCurrent.textContent = no;
-  // Scroll ke atas soal
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  // Scroll ke atas
+  window.scrollTo(0, 0);
   // Update highlight tombol drawer
   syncDrawerButtons();
 }
@@ -694,13 +691,15 @@ function jumpAndClose(no) {
           <% } %>
         <% } %>
       </div>
-      <!-- Spacer agar konten tidak tertutup nav bar bawah -->
-      <div style="display:<%= idx === 0 ? 'block' : 'none' %>;height:100px;" data-spacer-no="<%= q.no %>"></div>
       <% } %>
 
     <% }) %>
   </div>
 </div>
+<% if (onePerPage) { %>
+<!-- Spacer bawah global — satu saja, selalu ada, cukup untuk nav bar bawah -->
+<div style="height:110px;flex-shrink:0;"></div>
+<% } %>
 
 <script>
   // ===== CLIENT-SIDE BACKUP SYSTEM =====
