@@ -189,9 +189,13 @@ function toggleSoalDrawer() {
 
 const ONE_PER_PAGE = <%= onePerPage ? 'true' : 'false' %>;
 let currentQ = 1;
+let _navLock = false;
 
 function showQuestion(no) {
   if (!ONE_PER_PAGE) return;
+  if (_navLock) return; // cegah double-tap
+  _navLock = true;
+  setTimeout(function() { _navLock = false; }, 400); // unlock setelah 400ms
   // Sembunyikan semua section soal dan nav
   document.querySelectorAll('.q-section').forEach(s => s.classList.add('hidden'));
   document.querySelectorAll('.q-nav').forEach(n => n.classList.add('hidden'));
@@ -602,7 +606,7 @@ function jumpAndClose(no) {
           <% if (idx > 0) { %>
             <button type="button"
               ontouchstart="this._touched=true"
-              ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no - 1 %>);}"
+              ontouchend="if(this._touched){this._touched=false;event.preventDefault();showQuestion(<%= q.no - 1 %>);}"
               onclick="showQuestion(<%= q.no - 1 %>)"
               style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
               class="flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white transition-all shadow-md hover:shadow-lg hover:scale-105">
@@ -627,7 +631,7 @@ function jumpAndClose(no) {
           <% if (idx < totalQ - 1) { %>
             <button type="button"
               ontouchstart="this._touched=true"
-              ontouchend="if(this._touched){this._touched=false;showQuestion(<%= q.no + 1 %>);}"
+              ontouchend="if(this._touched){this._touched=false;event.preventDefault();showQuestion(<%= q.no + 1 %>);}"
               onclick="showQuestion(<%= q.no + 1 %>)"
               style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;"
               class="flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white transition-all shadow-md hover:shadow-lg hover:scale-105">
