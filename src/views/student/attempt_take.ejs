@@ -166,8 +166,8 @@ button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipu
   </div>
 </div>
 
-<!-- Spacer agar konten tidak tertutup floating bar -->
-<div class="h-14"></div>
+<!-- Spacer agar konten tidak tertutup floating bar — lebih kecil -->
+<div class="h-2"></div>
 <!-- Timer hidden — nilai di-sync dari JS ke floating bar -->
 <span id="timer" class="hidden"></span>
 <span id="answeredCount" class="hidden">0</span>
@@ -406,6 +406,14 @@ function jumpAndClose(no) {
 </div>
 
 <div id="examContentWrap" class="<%= onePerPage ? '' : 'space-y-6' %>">
+<% if (onePerPage) { %>
+<style>
+  /* Mode 1 soal: kurangi padding layout agar soal tidak terlalu jauh dari timer */
+  main { padding-top: 4px !important; padding-bottom: 0 !important; }
+  /* Pastikan body bisa scroll */
+  html, body { overflow-y: auto !important; overflow-x: hidden !important; }
+</style>
+<% } %>
     <% questions.forEach((q, idx) => { 
       const colors = [
         { border: 'border-blue-200', bg: 'from-blue-50 to-cyan-50', text: 'text-blue-900', badge: 'bg-blue-100 text-blue-700' },
@@ -417,7 +425,7 @@ function jumpAndClose(no) {
       ];
       const color = colors[idx % colors.length];
     %>
-      <section id="q-<%= q.no %>" data-q-no="<%= q.no %>" class="q-section rounded-2xl border-2 <%= color.border %> bg-gradient-to-br <%= color.bg %> p-6 shadow-lg<%= onePerPage && idx > 0 ? ' hidden' : '' %>">
+      <section id="q-<%= q.no %>" data-q-no="<%= q.no %>" class="q-section rounded-2xl border-2 <%= color.border %> bg-gradient-to-br <%= color.bg %> p-6 shadow-lg<%= onePerPage && idx > 0 ? ' hidden' : '' %>" style="<%= onePerPage ? 'margin-bottom:4px;' : '' %>">
         <div class="flex items-start justify-between gap-4 mb-4">
           <div class="flex items-center gap-3">
             <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-white shadow-md">
@@ -688,7 +696,7 @@ function jumpAndClose(no) {
         <% } %>
       </div>
       <!-- Spacer agar konten tidak tertutup nav bar bawah -->
-      <div style="display:<%= idx === 0 ? 'block' : 'none' %>;height:64px;" data-spacer-no="<%= q.no %>"></div>
+      <div style="display:<%= idx === 0 ? 'block' : 'none' %>;height:80px;" data-spacer-no="<%= q.no %>"></div>
       <% } %>
 
     <% }) %>
