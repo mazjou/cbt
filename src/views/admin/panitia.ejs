@@ -38,9 +38,17 @@
           class="w-full rounded-xl bg-white border border-indigo-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm">
           <option value="">-- Pilih Guru / Pegawai TU --</option>
           <%
-            const guruList  = guruBelum.filter(g => g.role === 'TEACHER');
-            const tuList    = guruBelum.filter(g => g.role === 'TATA_USAHA');
+            const kepsekList = guruBelum.filter(g => g.role === 'PRINCIPAL');
+            const guruList   = guruBelum.filter(g => g.role === 'TEACHER');
+            const tuList     = guruBelum.filter(g => g.role === 'TATA_USAHA');
           %>
+          <% if (kepsekList.length > 0) { %>
+            <optgroup label="── Kepala Sekolah ──">
+              <% kepsekList.forEach(g => { %>
+                <option value="<%= g.id %>"><%= g.full_name %></option>
+              <% }) %>
+            </optgroup>
+          <% } %>
           <% if (guruList.length > 0) { %>
             <optgroup label="── Guru ──">
               <% guruList.forEach(g => { %>
