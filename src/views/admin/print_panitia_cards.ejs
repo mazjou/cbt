@@ -232,12 +232,10 @@
       <div class="k-nip">NIP. <%=pn.username%></div>
 
       <!-- Jabatan kepanitiaan -->
-      <% if(pn.keterangan){ %>
       <div class="k-jabatan-row">
         <div class="k-jabatan-label">JABATAN</div>
-        <div class="k-jabatan-val"><%=pn.keterangan%></div>
+        <div class="k-jabatan-val"><%=pn.keterangan || '-'%></div>
       </div>
-      <% } %>
 
       <!-- Asal sekolah -->
       <div class="k-unit"><%=schoolName%></div>
