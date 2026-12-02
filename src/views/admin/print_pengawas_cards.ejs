@@ -169,7 +169,7 @@
     </div>
     <div class="ctrl">
       <button onclick="applySettings(); window.print();" class="btn btn-print">Cetak / Save PDF</button>
-      <a href="/admin/panitia" class="btn btn-back">Kembali</a>>
+      <a href="/admin/panitia" class="btn btn-back">Kembali</a>
     </div>
   </div>
   <div class="settings">
@@ -182,7 +182,7 @@
       <input id="set-line2" value="<%= schoolInfo.address %>" />
     </div>
     <div>
-      <label>Baris 3 - Tahun / Keterangan</label>>
+      <label>Baris 3 - Tahun / Keterangan</label>
       <%
         var y = new Date().getFullYear();
         var ta = new Date().getMonth() >= 6 ? (y+'/'+(y+1)) : ((y-1)+'/'+y);
@@ -234,7 +234,7 @@
       <!-- Jabatan kepanitiaan -->
       <% if(pn.keterangan){ %>
       <div class="k-jabatan-row">
-        <div class="k-jabatan-label">Jabatan Kepanitiaan</div>
+        <div class="k-jabatan-label">JABATAN</div>
         <div class="k-jabatan-val"><%=pn.keterangan%></div>
       </div>
       <% } %>
