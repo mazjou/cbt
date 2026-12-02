@@ -6488,9 +6488,9 @@ router.get('/panitia/export', async (req, res) => {
     const data = panitia.map(p => ({
       'NIP/Username':        p.username,
       'Nama Lengkap':        p.full_name,
-      'Ubah Kegiatan':       p.jabatan || '',
-      'Jabatan Kepanitiaan': p.nomor_ruang || '',
-      'Unit Kerja':          p.keterangan || '',
+      'Tipe':                p.jabatan || 'Panitia',
+      'Kegiatan':            p.nomor_ruang || '',
+      'Jabatan Kepanitiaan': p.keterangan || '',
       'Status':              p.status
     }));
 
@@ -6499,9 +6499,9 @@ router.get('/panitia/export', async (req, res) => {
     ws['!cols'] = [
       { wch: 25 }, // NIP
       { wch: 35 }, // Nama
-      { wch: 20 }, // Kegiatan
-      { wch: 25 }, // Jabatan
-      { wch: 30 }, // Unit Kerja
+      { wch: 12 }, // Tipe
+      { wch: 25 }, // Kegiatan
+      { wch: 30 }, // Jabatan Kepanitiaan
       { wch: 12 }, // Status
     ];
     XLSX.utils.book_append_sheet(wb, ws, 'Panitia');
@@ -6538,9 +6538,12 @@ router.post('/panitia/import', uploadImport.single('file'), async (req, res) => 
     let inserted = 0, updated = 0, errors = 0;
     for (const row of rows) {
       const username = String(pickRowValue(row, ['nip/username','nip','username','user']) || '').trim();
-      const jabatan  = String(pickRowValue(row, ['ubah kegiatan','kegiatan','jabatan']) || 'Panitia').trim();
-      const nomor_ruang = String(pickRowValue(row, ['jabatan kepanitiaan','jabatan_kepanitiaan','nomor_ruang','ruang']) || '').trim();
-      const keterangan  = String(pickRowValue(row, ['unit kerja','unit_kerja','keterangan']) || '').trim();
+      // Tipe: Panitia atau Pengawas
+      const jabatan  = String(pickRowValue(row, ['tipe','type']) || pickRowValue(row, ['ubah kegiatan','jabatan']) || 'Panitia').trim();
+      // Kegiatan: nama ujian/kegiatan
+      const nomor_ruang = String(pickRowValue(row, ['kegiatan']) || pickRowValue(row, ['jabatan kepanitiaan','nomor_ruang','ruang']) || '').trim();
+      // Jabatan Kepanitiaan: posisi jabatan
+      const keterangan = String(pickRowValue(row, ['jabatan kepanitiaan','jabatan_kepanitiaan']) || pickRowValue(row, ['unit kerja','keterangan']) || '').trim();
 
       if (!username) { errors++; continue; }
 
