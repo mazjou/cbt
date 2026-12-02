@@ -217,12 +217,12 @@
     </div>
 
     <!-- Badge kegiatan kuning -->
-    <div class="k-badge"><%=pn.jabatan%></div>
+    <div class="k-badge"><%=pn.nomor_ruang || pn.jabatan%></div>
 
     <!-- Body putih -->
     <div class="k-body">
 
-      <!-- Barcode/QR menggantikan foto -->
+      <!-- Barcode/QR -->
       <div class="k-barcode" id="qr-<%=j%>" data-qr="<%=qrData%>"></div>
 
       <!-- Nama -->
@@ -232,16 +232,11 @@
       <div class="k-nip">NIP. <%=pn.username%></div>
 
       <!-- Jabatan kepanitiaan -->
-      <% if(pn.nomor_ruang){ %>
+      <% if(pn.keterangan){ %>
       <div class="k-jabatan-row">
         <div class="k-jabatan-label">Jabatan Kepanitiaan</div>
-        <div class="k-jabatan-val"><%=pn.nomor_ruang%></div>
+        <div class="k-jabatan-val"><%=pn.keterangan%></div>
       </div>
-      <% } %>
-
-      <!-- Unit kerja -->
-      <% if(pn.keterangan){ %>
-      <div class="k-unit"><%=pn.keterangan%></div>
       <% } %>
 
     </div>
