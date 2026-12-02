@@ -11,7 +11,7 @@
     }
     body{font-family:Arial,sans-serif;background:#d1d5db;}
 
-    /* â”€â”€ Kontrol bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Kontrol bar âââââââââââââââââââââââââââââââââââââââââââââââââââ */
     .no-print{background:white;padding:12px 20px;
       box-shadow:0 2px 8px rgba(0,0,0,.12);margin-bottom:14px;}
     .no-print-top{display:flex;align-items:center;justify-content:space-between;
@@ -30,12 +30,12 @@
     .settings input:focus{border-color:#6366f1;}
     .settings-note{font-size:10px;color:#94a3b8;margin-top:6px;}
 
-    /* â”€â”€ Halaman A4 landscape â€” 8 kartu (4Ã—2) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-       ID Card B2 dalam: 65 Ã— 105 mm (lebar Ã— tinggi) portrait
-       A4 padding 10mm â†’ area 190 Ã— 277mm
-       2 kolom: 65Ã—2 + gap10 = 140mm < 190mm âœ“
-       2 baris: 105Ã—2 + gap10 = 220mm < 277mm âœ“
-    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Halaman A4 landscape â 8 kartu (4Ã2) âââââââââââââââââââââââââââ
+       ID Card B2 dalam: 65 Ã 105 mm (lebar Ã tinggi) portrait
+       A4 padding 10mm â area 190 Ã 277mm
+       2 kolom: 65Ã2 + gap10 = 140mm < 190mm âœ
+       2 baris: 105Ã2 + gap10 = 220mm < 277mm âœ
+    ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ */
     .page{
       width:297mm;height:210mm;
       margin:0 auto 16px;
@@ -50,7 +50,7 @@
       overflow:hidden;
     }
 
-    /* â”€â”€ Kartu fixed 65Ã—90mm â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Kartu fixed 65Ã90mm âââââââââââââââââââââââââââââââââââââââââ */
     .kartu{
       width:65mm;height:90mm;
       border-radius:4mm;overflow:hidden;
@@ -59,7 +59,7 @@
       box-shadow:0 3px 12px rgba(0,0,0,.3);
     }
 
-    /* â”€â”€ Header biru: 26mm â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Header biru: 26mm âââââââââââââââââââââââââââââââââââââââââââââ */
     .k-header{
       height:26mm;flex-shrink:0;
       background:linear-gradient(160deg,#0f766e 0%,#0d9488 60%,#14b8a6 100%);
@@ -75,7 +75,7 @@
       color:#99f6e4;letter-spacing:.2px;line-height:1.3;}
     .k-line3{font-size:6pt;color:#5eead4;line-height:1.3;}
 
-    /* â”€â”€ Badge jabatan kuning: 9mm â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Badge jabatan kuning: 9mm âââââââââââââââââââââââââââââââââââââ */
     .k-badge{
       height:9mm;flex-shrink:0;
       margin:0 3mm;
@@ -87,7 +87,7 @@
       text-shadow:0 1px 2px rgba(0,0,0,.25);
     }
 
-    /* â”€â”€ Body putih: sisa = 90-26-9-2(margin top)-9(footer web) = 44mm â”€â”€ */
+    /* ââ Body putih: sisa = 90-26-9-2(margin top)-9(footer web) = 44mm ââ */
     .k-body{
       flex:1;background:white;
       margin:2mm 3mm 0;
@@ -98,7 +98,7 @@
       gap:1mm;overflow:hidden;
     }
 
-    /* Barcode/QR area â€” ganti foto */
+    /* Barcode/QR area â ganti foto */
     .k-barcode{
       width:18mm;height:18mm;flex-shrink:0;
       border:1px solid #e2e8f0;border-radius:1mm;
@@ -132,7 +132,7 @@
     .k-unit{font-size:5pt;color:#64748b;text-align:center;
       width:100%;font-style:italic;line-height:1.2;}
 
-    /* â”€â”€ Footer website: 9mm â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Footer website: 9mm ââââââââââââââââââââââââââââââââââââââââââ */
     .k-footer{
       height:9mm;flex-shrink:0;
       background:white;
@@ -144,7 +144,7 @@
     .k-web{font-size:6pt;font-weight:700;color:#0f766e;
       letter-spacing:.2px;text-transform:lowercase;}
 
-    /* â”€â”€ Print â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ââ Print ââââââââââââââââââââââââââââââââââââââââââââââââââââââââ */
     @media print{
       body{background:white;}
       .no-print{display:none!important;}
@@ -164,25 +164,25 @@
 <div class="no-print">
   <div class="no-print-top">
     <div>
-      <h2>ðŸŽ« Cetak ID Card Pengawas Ujian</h2>
-      <small style="color:#64748b"><%= panitia.length %> panitia &nbsp;Â·&nbsp; ID Card B2 (65Ã—105mm) &nbsp;Â·&nbsp; 4 kartu/halaman A4</small>
+      <h2>Cetak Kartu Pengawas Ujian</h2>
+      <small style="color:#64748b"><%= panitia.length %> pengawas &nbsp;&middot;&nbsp; ID Card (65x90mm) &nbsp;&middot;&nbsp; 8 kartu/halaman A4</small>
     </div>
     <div class="ctrl">
-      <button onclick="applySettings(); window.print();" class="btn btn-print">ðŸ–¨ï¸ Cetak / Save PDF</button>
-      <a href="/admin/panitia" class="btn btn-back">â† Kembali</a>
+      <button onclick="applySettings(); window.print();" class="btn btn-print">Cetak / Save PDF</button>
+      <a href="/admin/panitia" class="btn btn-back">Kembali</a>>
     </div>
   </div>
   <div class="settings">
     <div>
-      <label>Baris 1 â€” Judul Besar</label>
+      <label>Baris 1 - Judul Besar</label>
       <input id="set-line1" value="<%= schoolInfo.name %>" />
     </div>
     <div>
-      <label>Baris 2 â€” Subjudul</label>
+      <label>Baris 2 - Subjudul</label>
       <input id="set-line2" value="<%= schoolInfo.address %>" />
     </div>
     <div>
-      <label>Baris 3 â€” Tahun / Keterangan</label>
+      <label>Baris 3 - Tahun / Keterangan</label>>
       <%
         var y = new Date().getFullYear();
         var ta = new Date().getMonth() >= 6 ? (y+'/'+(y+1)) : ((y-1)+'/'+y);
@@ -190,7 +190,7 @@
       <input id="set-line3" value="Tahun Pelajaran <%= ta %>" />
     </div>
   </div>
-  <div class="settings-note">ðŸ’¡ Ubah teks lalu klik Cetak â€” perubahan diterapkan ke semua kartu secara langsung</div>
+  <div class="settings-note">Ubah teks lalu klik Cetak - perubahan diterapkan ke semua kartu secara langsung</div>
 </div>
 
 <%
@@ -299,4 +299,6 @@ function applySettings() {
 </script>
 </body>
 </html>
+
+
 
