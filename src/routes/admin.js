@@ -6589,7 +6589,7 @@ router.get('/panitia/print-cards-pengawas', async (req, res) => {
     `);
 
     if (!panitia.length) {
-      req.flash('error', 'Tidak ada pengawas aktif. Tambahkan anggota dengan jabatan mengandung kata "Pengawas".');
+      req.flash('error', 'Tidak ada pengawas aktif. Tambahkan anggota dengan Jabatan Kepanitiaan mengandung kata "Pengawas".');
       return res.redirect('/admin/panitia');
     }
 
@@ -6620,6 +6620,7 @@ router.get('/panitia/print-cards', async (req, res) => {
       FROM panitia_ujian p
       JOIN users u ON u.id = p.user_id
       WHERE p.is_active = true
+        AND p.jabatan NOT ILIKE '%pengawas%'
       ORDER BY u.full_name ASC
     `);
 
