@@ -10,6 +10,8 @@ div.min-h-full { min-height: unset !important; }
 #examContentWrap { padding-top: 0; font-size: var(--exam-font-size, 15px); }
 /* Hilangkan 300ms tap delay di HP untuk semua tombol */
 button, a, label, input[type=radio], input[type=checkbox] { touch-action: manipulation; }
+/* Safe area iPhone — pastikan navigasi tidak tertutup home indicator */
+.q-nav { padding-bottom: env(safe-area-inset-bottom, 0px); margin-bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem)); }
 </style>
 
 <!-- Overlay Fullscreen — muncul saat halaman dimuat, siswa harus tap untuk masuk fullscreen -->
