@@ -330,6 +330,11 @@ function jumpAndClose(no) {
       box-shadow:0 4px 16px rgba(66,133,244,0.4);">
       🌐 Buka di Google Chrome
     </button>
+    <button type="button" onclick="continueWithCurrentBrowser()" style="
+      width:100%;padding:12px;border-radius:12px;border:2px solid #d1d5db;cursor:pointer;
+      background:#fff;color:#6b7280;font-size:13px;font-weight:600;">
+      Lanjutkan dengan browser ini (tidak disarankan)
+    </button>
   </div>
 </div>
 
@@ -1511,8 +1516,23 @@ function jumpAndClose(no) {
     return 'Browser Lain';
   }
   function isChromeLike() {
-    var b = detectBrowser();
-    return b === 'Chrome' || b === 'Chrome iOS';
+    var ua = navigator.userAgent;
+    // Pastikan UA mengandung Chrome/ tapi BUKAN browser lain yang turut menyertakan Chrome/ di UA mereka
+    var isChromium = /Chrome\//.test(ua);
+    var isEdge     = /Edg\//.test(ua);
+    var isOpera    = /OPR\/|Opera/.test(ua);
+    var isSamsung  = /SamsungBrowser/.test(ua);
+    var isMiui     = /MiuiBrowser/.test(ua);
+    var isUC       = /UCBrowser/.test(ua);
+    var isCriOS    = /CriOS/.test(ua); // Chrome iOS
+    var isBrave    = navigator.brave !== undefined;
+    
+    // Browser bawaan HP merek lain (Vivo, Oppo, Realme, Huawei) belum tentu punya identifier khusus
+    // Tambahan: cek window.chrome ada (Chrome asli punya objek ini)
+    var hasChrome  = typeof window.chrome !== 'undefined';
+    
+    var realChrome = isChromium && !isEdge && !isOpera && !isSamsung && !isMiui && !isUC && !isBrave && hasChrome;
+    return realChrome || isCriOS;
   }
 
   // Anti-cheat — gunakan max_violations dari ujian, bukan ENV
