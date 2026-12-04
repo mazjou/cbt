@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const { nanoid } = require('nanoid');
 const path = require('path');
 const fs = require('fs');
@@ -9,6 +9,11 @@ const cheerio = require('cheerio');
 const pool = require('../db/pool');
 const { requireRole } = require('../middleware/auth');
 const { createNotificationForClass, createNotificationForMultipleClasses } = require('../utils/notifications');
+
+// Helper: cek apakah user adalah admin (baik ADMIN maupun SUPERADMIN)
+function isAdminRole(user) {
+  return user && (user.role === 'ADMIN' || user.role === 'SUPERADMIN');
+}
 
 // Helper: format tanggal Indonesia "3 November 2025"
 function formatTanggalIndonesia(date) {
@@ -34,7 +39,7 @@ async function getSetting(key, fallback = null) {
   } catch (_) { return fallback; }
 }
 
-// ── Invalidasi cache soal ujian di Redis + in-memory ─────────────────────────
+// -- Invalidasi cache soal ujian di Redis + in-memory -------------------------
 async function invalidateExamQuestionsCache(examId, redisClient) {
   try {
     if (redisClient && redisClient.isReady) {
@@ -45,10 +50,10 @@ async function invalidateExamQuestionsCache(examId, redisClient) {
     console.warn('[CACHE] Gagal invalidasi cache soal exam', examId, e.message);
   }
 }
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 const router = express.Router();
-router.use(requireRole('TEACHER', 'ADMIN'));
+router.use(requireRole('TEACHER', 'ADMIN', 'SUPERADMIN'));
 
 // SQL untuk urut kelas: tingkat (X < XI < XII) lalu jurusan alfabet lalu nomor
 const CLASS_ORDER_SQL = `
@@ -67,7 +72,7 @@ const CLASS_ORDER_SQL = `
 function teacherFilter(user) {
   return {
     tid: user.id,
-    isAdmin: user.role === 'ADMIN' ? 1 : 0
+    isAdmin: isAdminRole(user) ? 1 : 0
   };
 }
 
@@ -217,7 +222,7 @@ function toYoutubeEmbedUrl(input) {
   return `https://www.youtube-nocookie.com/embed/${vid}?rel=0&modestbranding=1`;
 }
 
-// Konversi URL Google Drive /view → /preview agar bisa di-embed iframe
+// Konversi URL Google Drive /view ? /preview agar bisa di-embed iframe
 function normalizePdfUrl(url) {
   if (!url) return url;
   const raw = String(url).trim();
@@ -265,7 +270,7 @@ function buildImportPreview(rows, filesImages = []) {
   const preview = [];
   const errors = [];
 
-  // Helper: resolve nama file gambar → path tersimpan
+  // Helper: resolve nama file gambar ? path tersimpan
   function resolveImg(val) {
     if (!val) return null;
     const v = String(val).trim();
@@ -293,7 +298,7 @@ function buildImportPreview(rows, filesImages = []) {
       if (matched) return `/public/uploads/questions/${matched}`;
     } catch (_) {}
 
-    // 4. Simpan nama file mentah — akan di-resolve saat upload gambar terpisah
+    // 4. Simpan nama file mentah � akan di-resolve saat upload gambar terpisah
     return base;
   }
 
@@ -326,7 +331,7 @@ function buildImportPreview(rows, filesImages = []) {
         reasons.push('MULTI_TF: minimal 2 pernyataan wajib diisi (format kunci: A:B,B:S,C:B)');
       }
     } else {
-      // Existing correctLabels logic — unchanged
+      // Existing correctLabels logic � unchanged
       correctLabels = (validQtype === 'COMPLEX' || validQtype === 'CHECKBOX')
         ? correctRaw.split(',').map(s => s.trim()).filter(s => ['A','B','C','D','E'].includes(s))
         : (correctRaw && ['A','B','C','D','E'].includes(correctRaw) ? [correctRaw] : []);
@@ -578,7 +583,7 @@ router.post('/materials/:id/toggle-publish', async (req, res) => {
        JOIN subjects s ON s.id=m.subject_id
        LEFT JOIN classes c ON c.id=m.class_id
        WHERE m.id=:id AND m.teacher_id=:tid;`,
-      { id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
 
     if (!material) {
@@ -591,10 +596,10 @@ router.post('/materials/:id/toggle-publish', async (req, res) => {
     await pool.query(
       `UPDATE materials SET is_published = NOT is_published
        WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`,
-      { id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
 
-    // Kirim notifikasi jika materi baru dipublish — DIHAPUS
+    // Kirim notifikasi jika materi baru dipublish � DIHAPUS
     // Notifikasi hanya dibuat manual oleh guru
 
     req.flash('success', 'Status publish materi diperbarui.');
@@ -614,7 +619,7 @@ router.get('/materials/:id', async (req, res) => {
      LEFT JOIN classes c ON c.id=m.class_id
      WHERE m.id=:id AND m.teacher_id=:tid
      LIMIT 1;`,
-    { id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+    { id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
   );
   if (!material) return res.status(404).render('error', { title: 'Tidak ditemukan', message: 'Materi tidak ditemukan.', user });
   res.render('teacher/material_detail', { title: `Materi: ${material.title}`, material });
@@ -623,7 +628,7 @@ router.get('/materials/:id', async (req, res) => {
 
 router.get('/materials/:id/edit', async (req, res) => {
   const user = req.session.user;
-  const isAdmin = user.role === 'ADMIN';
+  const isAdmin = isAdminRole(user);
   const [[material]] = await pool.query(
     `SELECT m.*, s.name AS subject_name
      FROM materials m
@@ -663,11 +668,11 @@ router.put('/materials/:id', uploadMaterials.fields([{ name: 'docx', maxCount: 1
 
   const [[existing]] = await pool.query(
     `SELECT * FROM materials WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`,
-    { id: materialId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+    { id: materialId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
   );
   if (!existing) {
     req.flash('error', 'Materi tidak ditemukan.');
-    const redirectUrl = user.role === 'ADMIN' ? '/admin/materials' : '/teacher/materials';
+    const redirectUrl = isAdminRole(user) ? '/admin/materials' : '/teacher/materials';
     return res.redirect(redirectUrl);
   }
 
@@ -747,7 +752,7 @@ router.put('/materials/:id', uploadMaterials.fields([{ name: 'docx', maxCount: 1
       classIds = raw.map(id => parseInt(id)).filter(id => !isNaN(id) && id > 0);
     }
 
-    const isAdmin = user.role === 'ADMIN';
+    const isAdmin = isAdminRole(user);
     await pool.query(
       `UPDATE materials
        SET subject_id=:subject_id,
@@ -787,7 +792,7 @@ router.put('/materials/:id', uploadMaterials.fields([{ name: 'docx', maxCount: 1
 
     req.flash('success', 'Materi diperbarui.');
     // Admin diarahkan kembali ke halaman admin materials, guru ke detail materinya
-    const redirectUrl = (user.role === 'ADMIN')
+    const redirectUrl = (isAdminRole(user))
       ? '/admin/materials'
       : `/teacher/materials/${materialId}`;
     return res.redirect(redirectUrl);
@@ -886,7 +891,7 @@ router.post('/exams', async (req, res) => {
         show_score_to_student: show_score_to_student ? true : false,
         show_review_to_student: show_review_to_student ? true : false,
         // Auto-publish: hanya jika start_at dalam 15 menit ke depan atau sudah lewat
-        // Jika start_at lebih dari 15 menit dari sekarang → simpan sebagai Draft
+        // Jika start_at lebih dari 15 menit dari sekarang ? simpan sebagai Draft
         is_published: start_at
           ? (new Date(start_at).getTime() - Date.now() <= 15 * 60 * 1000)
           : false,
@@ -948,7 +953,7 @@ router.post('/exams/:id/toggle-publish', async (req, res) => {
        FROM exams e
        JOIN subjects s ON s.id=e.subject_id
        WHERE e.id=:id AND e.teacher_id=:tid;`,
-      { id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
 
     if (!exam) {
@@ -977,14 +982,14 @@ router.post('/exams/:id/toggle-score-visibility', async (req, res) => {
   try {
     const [[exam]] = await pool.query(
       `SELECT id, show_score_to_student FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`,
-      { id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
     if (!exam) return res.status(404).json({ ok: false, message: 'Ujian tidak ditemukan.' });
 
     const newValue = !exam.show_score_to_student;
     await pool.query(
       `UPDATE exams SET show_score_to_student=:val WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`,
-      { val: newValue, id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { val: newValue, id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
 
     // Invalidasi cache Redis agar siswa langsung merasakan perubahan
@@ -1012,7 +1017,7 @@ router.get('/exams/:id/edit', async (req, res) => {
     // Get exam data
     const [[exam]] = await pool.query(
       `SELECT * FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`,
-      { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
 
     if (!exam) {
@@ -1024,7 +1029,7 @@ router.get('/exams/:id/edit', async (req, res) => {
     const [subjects] = await pool.query(`SELECT * FROM subjects ORDER BY name ASC;`);
     const [classes] = await pool.query(`SELECT * FROM classes ORDER BY ${CLASS_ORDER_SQL};`);
 
-    // Get selected classes for this exam — defensive: kolom schedule mungkin belum ada
+    // Get selected classes for this exam � defensive: kolom schedule mungkin belum ada
     let examClasses;
     try {
       [examClasses] = await pool.query(
@@ -1081,7 +1086,7 @@ router.put('/exams/:id', async (req, res) => {
   try {
     const [[exam]] = await pool.query(
       `SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`,
-      { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
     if (!exam) { req.flash('error', 'Ujian tidak ditemukan.'); return res.redirect('/teacher/exams'); }
 
@@ -1186,7 +1191,7 @@ router.get('/exams/:id', async (req, res) => {
      LEFT JOIN classes c ON c.id=e.class_id
      WHERE e.id=:id AND (:isAdmin=1 OR e.teacher_id=:tid)
      LIMIT 1;`,
-    { id: req.params.id, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+    { id: req.params.id, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
   );
   if (!exam) return res.status(404).render('error', { title: 'Tidak ditemukan', message: 'Ujian tidak ditemukan.', user });
 
@@ -1336,7 +1341,7 @@ router.get('/exams/:id', async (req, res) => {
   exam.completed_students = completedStudents;
   exam.not_completed_students = notCompletedStudents;
 
-  // Ambil jadwal per kelas — defensive: kolom schedule mungkin belum ada
+  // Ambil jadwal per kelas � defensive: kolom schedule mungkin belum ada
   let classSchedules = [];
   try {
     const [rows] = await pool.query(
@@ -1384,7 +1389,7 @@ router.post('/exams/:id/questions', upload.any(), async (req, res) => {
   a = stripBase64Images(a); b = stripBase64Images(b);
   c = stripBase64Images(c); d = stripBase64Images(d); e = stripBase64Images(e);
 
-  // Validasi — TRUE_FALSE hanya butuh A dan B, COMPLEX butuh minimal A-D
+  // Validasi � TRUE_FALSE hanya butuh A dan B, COMPLEX butuh minimal A-D
   if (!question_text) {
     req.flash('error', 'Pertanyaan wajib diisi.');
     return res.redirect(`/teacher/exams/${examId}`);
@@ -1410,7 +1415,7 @@ router.post('/exams/:id/questions', upload.any(), async (req, res) => {
     return res.redirect(`/teacher/exams/${examId}`);
   }
 
-  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 });
+  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 });
   if (!ok) { req.flash('error', 'Akses ditolak.'); return res.redirect('/teacher/exams'); }
 
   // Kunci jawaban: untuk COMPLEX/CHECKBOX bisa array, untuk MCQ/TRUE_FALSE string
@@ -1512,12 +1517,12 @@ router.post('/exams/:id/questions', upload.any(), async (req, res) => {
   res.redirect(`/teacher/exams/${examId}`);
 });
 
-// ── Download Template Import Soal Word (.docx) ────────────────────────────
+// -- Download Template Import Soal Word (.docx) ----------------------------
 router.get('/exams/:id/import/template-word', async (req, res) => {
   const path = require('path');
   const staticFile = path.join(__dirname, '../public/templates/import_template_word.docx');
   const fs = require('fs');
-  // Serve file statis langsung — lebih reliable daripada generate dinamis
+  // Serve file statis langsung � lebih reliable daripada generate dinamis
   if (fs.existsSync(staticFile)) {
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     res.setHeader('Content-Disposition', 'attachment; filename="template_import_soal.docx"');
@@ -1527,7 +1532,7 @@ router.get('/exams/:id/import/template-word', async (req, res) => {
   // Fallback ke txt jika file docx tidak ada
   res.download(path.join(__dirname, '../public/templates/import_template_word.txt'), 'template_import_soal.txt');
 });
-// ── Download Template Import Soal Ujian ────────────────────────────────────
+// -- Download Template Import Soal Ujian ------------------------------------
 router.get('/exams/:id/import/template', async (req, res) => {
   const XLSX = require('xlsx');
   try {
@@ -1540,7 +1545,7 @@ router.get('/exams/:id/import/template', async (req, res) => {
         image: '', points: 4, correct: 'A,C,D', question_type: 'CHECKBOX',
         A: '2', B: '4', C: '5', D: '7', E: '9',
         image_a: '', image_b: '', image_c: '', image_d: '', image_e: '' },
-      { question_text: 'Contoh TRUE_FALSE: Air mendidih pada 100°C.',
+      { question_text: 'Contoh TRUE_FALSE: Air mendidih pada 100�C.',
         image: '', points: 2, correct: 'A', question_type: 'TRUE_FALSE',
         A: 'Benar', B: 'Salah', C: '', D: '', E: '',
         image_a: '', image_b: '', image_c: '', image_d: '', image_e: '' },
@@ -1602,20 +1607,20 @@ router.get('/exams/:id/import', async (req, res) => {
   const [[exam]] = await pool.query(`SELECT id, title FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`, {
     id: req.params.id,
     tid: user.id,
-    isAdmin: user.role === 'ADMIN' ? 1 : 0
+    isAdmin: isAdminRole(user) ? 1 : 0
   });
   if (!exam) {
     req.flash('error', 'Ujian tidak ditemukan.');
-    return res.redirect(user.role === 'ADMIN' ? '/admin/exams' : '/teacher/exams');
+    return res.redirect(isAdminRole(user) ? '/admin/exams' : '/teacher/exams');
   }
-  const backUrl = user.role === 'ADMIN' ? `/admin/exams/${exam.id}` : `/teacher/exams/${exam.id}`;
+  const backUrl = isAdminRole(user) ? `/admin/exams/${exam.id}` : `/teacher/exams/${exam.id}`;
   res.render('teacher/question_import', { title: 'Import Soal', exam, backUrl });
 });
 router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async (req, res) => {
   const user = req.session.user;
   const examId = req.params.id;
 
-  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 });
+  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 });
   if (!ok) { req.flash('error', 'Akses ditolak.'); return res.redirect('/teacher/exams'); }
 
   const file = req.file;
@@ -1623,7 +1628,7 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
 
   try {
     // Simpan semua gambar embedded dari DOCX ke uploads/questions
-    const imageMap = {}; // index → path (untuk assign ke soal/opsi)
+    const imageMap = {}; // index ? path (untuk assign ke soal/opsi)
     let imgCounter = 0;
 
     const result = await mammoth.convertToHtml(
@@ -1683,7 +1688,7 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
       if (text || imgs.length) blocks.push({ text, imgs });
     });
 
-    // ── Parser ──────────────────────────────────────────────────────────────
+    // -- Parser --------------------------------------------------------------
     // Format yang didukung:
     //   1. Teks soal
     //   [gambar soal bisa di baris berikutnya sebagai paragraf kosong berisi gambar]
@@ -1692,7 +1697,7 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
     //   B. Teks opsi B  ...dst
     //   KUNCI: B
     //   NILAI: 1
-    // ────────────────────────────────────────────────────────────────────────
+    // ------------------------------------------------------------------------
     const parsed = [];
     let cur = null;
     let lastLabel = null; // label opsi terakhir yang diparse (untuk assign gambar)
@@ -1718,14 +1723,14 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
       const t = String(b.text || '').trim();
       const imgs = b.imgs || [];
 
-      // Blok hanya berisi gambar (teks kosong) → assign ke konteks terakhir
+      // Blok hanya berisi gambar (teks kosong) ? assign ke konteks terakhir
       if (!t && imgs.length) {
         if (cur) {
           if (lastLabel && !cur.option_images[lastLabel]) {
-            // Gambar setelah opsi (teks ada atau tidak) → gambar opsi tersebut
+            // Gambar setelah opsi (teks ada atau tidak) ? gambar opsi tersebut
             cur.option_images[lastLabel] = imgs[0];
           } else if (!cur.question_image) {
-            // Tidak ada konteks opsi → gambar soal
+            // Tidak ada konteks opsi ? gambar soal
             cur.question_image = imgs[0];
           }
         }
@@ -1755,7 +1760,7 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
         continue;
       }
 
-      // KUNCI_X: B/S — per-statement key for MULTI_TF
+      // KUNCI_X: B/S � per-statement key for MULTI_TF
       const mStmtKey = t.match(/^\s*KUNCI_([A-E])\s*[:=]\s*([BS])\s*$/i);
       if (mStmtKey && cur) {
         if (!cur.correctMap) cur.correctMap = {};
@@ -1787,7 +1792,7 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
         continue;
       }
 
-      // Gambar inline di baris soal (bukan opsi) — hapus syarat !lastLabel
+      // Gambar inline di baris soal (bukan opsi) � hapus syarat !lastLabel
       // agar gambar soal ter-assign meski opsi sudah ter-parse
       if (imgs.length && !cur.question_image) cur.question_image = imgs[0];
 
@@ -1836,14 +1841,14 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
         if (Object.keys(cm).length < 2) reasons.push('MULTI_TF: minimal 2 kunci pernyataan (KUNCI_A: B, KUNCI_B: S, ...)');
         if (!Object.keys(cm).every(l => ['A','B','C','D','E'].includes(l))) reasons.push('KUNCI_X hanya boleh huruf A-E');
       } else {
-        // MCQ — opsi valid jika punya teks ATAU gambar
+        // MCQ � opsi valid jika punya teks ATAU gambar
         const imgO = q.option_images || {};
         const hasA = A || imgO.A;
         const hasB = B || imgO.B;
         const hasC = C || imgO.C;
         const hasD = D || imgO.D;
         const hasE = E || imgO.E;
-        if (!hasA || !hasB || !hasC || !hasD || !hasE) reasons.push('Opsi A–E wajib terisi untuk MCQ (boleh gambar saja jika ada)');
+        if (!hasA || !hasB || !hasC || !hasD || !hasE) reasons.push('Opsi A�E wajib terisi untuk MCQ (boleh gambar saja jika ada)');
         if (!correctLabels.length || !['A','B','C','D','E'].includes(correctLabels[0])) reasons.push('KUNCI harus A/B/C/D/E');
       }
 
@@ -1905,7 +1910,7 @@ router.post(
     const user = req.session.user;
     const examId = req.params.id;
 
-    const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 });
+    const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 });
     if (!ok) {
       req.flash('error', 'Akses ditolak.');
       return res.redirect('/teacher/exams');
@@ -1935,7 +1940,7 @@ router.post(
       const [[exam]] = await pool.query(`SELECT id, title FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`, {
         id: examId,
         tid: user.id,
-        isAdmin: user.role === 'ADMIN' ? 1 : 0
+        isAdmin: isAdminRole(user) ? 1 : 0
       });
 
       return res.render('teacher/question_import_preview', {
@@ -1958,7 +1963,7 @@ router.get('/exams/:id/questions/import/errors.csv', async (req, res) => {
   const user = req.session.user;
   const examId = req.params.id;
 
-  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 });
+  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 });
   if (!ok) return res.status(403).send('Forbidden');
 
   const sess = req.session.importPreview;
@@ -1982,7 +1987,7 @@ router.post('/exams/:id/questions/import/commit', async (req, res) => {
   const examId = req.params.id;
   const { importId } = req.body;
 
-  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 });
+  const [[ok]] = await pool.query(`SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid);`, { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 });
   if (!ok) {
     req.flash('error', 'Akses ditolak.');
     return res.redirect('/teacher/exams');
@@ -2092,7 +2097,7 @@ router.get('/exams/:id/questions/upload-images', async (req, res) => {
     const [[exam]] = await pool.query(
       `SELECT e.*, s.name AS subject_name FROM exams e JOIN subjects s ON s.id=e.subject_id
        WHERE e.id=:id AND (:isAdmin=1 OR e.teacher_id=:tid) LIMIT 1;`,
-      { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
     if (!exam) { req.flash('error', 'Ujian tidak ditemukan.'); return res.redirect('/teacher/exams'); }
 
@@ -2123,7 +2128,7 @@ router.post('/exams/:id/questions/upload-images',
     try {
       const [[exam]] = await pool.query(
         `SELECT id FROM exams WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid) LIMIT 1;`,
-        { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+        { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
       );
       if (!exam) { req.flash('error', 'Akses ditolak.'); return res.redirect('/teacher/exams'); }
 
@@ -2133,7 +2138,7 @@ router.post('/exams/:id/questions/upload-images',
         return res.redirect(`/teacher/exams/${examId}/questions/upload-images`);
       }
 
-      // Buat map: originalname → path tersimpan
+      // Buat map: originalname ? path tersimpan
       const fileMap = {};
       for (const f of uploadedFiles) {
         const orig = f.originalname.trim();
@@ -2246,7 +2251,7 @@ router.post('/exams/:id/questions/upload-images',
   }
 );
 
-/* DEAD CODE — superseded by handler at line 1563 */
+/* DEAD CODE � superseded by handler at line 1563 */
 /*
 // Import soal dari Microsoft Word (DOCX)
 // Format baku (contoh):
@@ -2453,7 +2458,7 @@ router.post('/exams/:id/questions/import-word', uploadDocx.single('docx'), async
 router.get('/questions/:id/edit', async (req, res) => {
   const user = req.session.user;
   const qId = req.params.id;
-  const isAdmin = user.role === 'ADMIN';
+  const isAdmin = isAdminRole(user);
 
   const [[q]] = await pool.query(
     `SELECT q.id, q.exam_id, q.question_text, q.question_image, q.question_pdf, q.points, q.question_type, e.title AS exam_title
@@ -2571,7 +2576,7 @@ router.put('/questions/:id', upload.fields([
     if (Array.isArray(rawCorrect)) {
       correctLabels = [rawCorrect[0].trim().toUpperCase()];
     } else if (rawCorrect) {
-      // Antisipasi "A,A" atau "B,A" — ambil karakter pertama saja
+      // Antisipasi "A,A" atau "B,A" � ambil karakter pertama saja
       const first = String(rawCorrect).split(',')[0].trim().toUpperCase();
       correctLabels = [first];
     }
@@ -2584,7 +2589,7 @@ router.put('/questions/:id', upload.fields([
      JOIN exams ex ON ex.id=q.exam_id
      WHERE q.id=:qid AND (:isAdmin=1 OR ex.teacher_id=:tid)
      LIMIT 1;`,
-    { qid: qId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+    { qid: qId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
   );
   if (!row) {
     req.flash('error', 'Akses ditolak.');
@@ -2676,7 +2681,7 @@ router.put('/questions/:id', upload.fields([
     conn.release();
   }
 
-  const redirectBase = user.role === 'ADMIN' ? '/admin/exams' : '/teacher/exams';
+  const redirectBase = isAdminRole(user) ? '/admin/exams' : '/teacher/exams';
   return res.redirect(`${redirectBase}/${row.exam_id}`);
 });
 
@@ -2690,7 +2695,7 @@ router.delete('/questions/:id', async (req, res) => {
      JOIN exams e ON e.id=q.exam_id
      WHERE q.id=:qid AND (:isAdmin=1 OR e.teacher_id=:tid)
      LIMIT 1;`,
-    { qid: qId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+    { qid: qId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
   );
 
   if (!row) {
@@ -2725,11 +2730,11 @@ router.delete('/questions/:id', async (req, res) => {
     console.error(e);
     req.flash('error', 'Gagal menghapus soal.');
   }
-  const deleteRedirectBase = user.role === 'ADMIN' ? '/admin/exams' : '/teacher/exams';
+  const deleteRedirectBase = isAdminRole(user) ? '/admin/exams' : '/teacher/exams';
   res.redirect(`${deleteRedirectBase}/${row.exam_id}`);
 });
 
-// ── Bulk Delete Soal ─────────────────────────────────────────────────────────
+// -- Bulk Delete Soal ---------------------------------------------------------
 router.post('/exams/:examId/questions/bulk-delete', async (req, res) => {
   const user = req.session.user;
   const examId = req.params.examId;
@@ -2742,7 +2747,7 @@ router.post('/exams/:examId/questions/bulk-delete', async (req, res) => {
   }
   // Verifikasi semua soal milik ujian ini dan guru ini
   const ph = validIds.map((_, i) => `:id${i}`).join(',');
-  const params = { examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 };
+  const params = { examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 };
   validIds.forEach((id, i) => { params[`id${i}`] = id; });
   const [rows] = await pool.query(
     `SELECT q.id, q.question_image, q.question_pdf FROM questions q
@@ -2803,7 +2808,7 @@ router.post('/exams/:id/reset-results', async (req, res) => {
      FROM exams
      WHERE id=:id AND (:isAdmin=1 OR teacher_id=:tid)
      LIMIT 1;`,
-    { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+    { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
   );
 
   if (!exam) {
@@ -2977,7 +2982,7 @@ router.get('/violations/locked', async (req, res) => {
          AND (:isAdmin=1 OR e.teacher_id=:tid)
        GROUP BY a.id, u.full_name, u.username, c.name, e.title, e.id
        ORDER BY a.locked_at DESC;`,
-      { tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
     res.render('teacher/violations_locked', { title: 'Siswa Terkunci', locked });
   } catch(e) {
@@ -2997,7 +3002,7 @@ router.post('/violations/unlock/:attemptId', async (req, res) => {
        JOIN exams e ON e.id = a.exam_id
        WHERE a.id=:aid AND a.is_locked=true
          AND (:isAdmin=1 OR e.teacher_id=:tid) LIMIT 1;`,
-      { aid: attemptId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { aid: attemptId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
     if (!attempt) return res.json({ ok: false, message: 'Attempt tidak ditemukan.' });
 
@@ -3022,7 +3027,7 @@ router.post('/violations/unlock-bulk', async (req, res) => {
   try {
     // Validasi: hanya attempt yang boleh diakses guru ini
     const placeholders = ids.map((_, i) => `:id${i}`).join(',');
-    const paramObj = { tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 };
+    const paramObj = { tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 };
     ids.forEach((id, i) => { paramObj[`id${i}`] = id; });
     const [valid] = await pool.query(
       `SELECT a.id FROM attempts a
@@ -3119,13 +3124,13 @@ router.get('/grades', async (req, res) => {
     is_pass: r.status === 'SUBMITTED' ? Number(r.score) >= Number(r.pass_score) : 0
   }));
 
-  // ── Statistik & siswa belum mengerjakan (hanya jika filter exam_id dipilih) ──
+  // -- Statistik & siswa belum mengerjakan (hanya jika filter exam_id dipilih) --
   let examStats = null;
   let notYetRows = [];
 
   try {
     if (exam_id) {
-      // ── Mode: filter ujian tertentu ──
+      // -- Mode: filter ujian tertentu --
       const statsRes = await pool.query(`
         SELECT
           COUNT(DISTINCT u.id) AS total_siswa,
@@ -3176,7 +3181,7 @@ router.get('/grades', async (req, res) => {
       notYetRows = notYetRes[0] || [];
 
     } else {
-      // ── Mode: semua ujian guru (tampilan awal / tanpa filter ujian) ──
+      // -- Mode: semua ujian guru (tampilan awal / tanpa filter ujian) --
       const statsRes = await pool.query(`
         SELECT
           COUNT(DISTINCT a.student_id) FILTER (WHERE a.status = 'SUBMITTED') AS sudah_submit,
@@ -3322,7 +3327,7 @@ router.get('/material-views', async (req, res) => {
   const limit = parseInt(req.query.limit) || 10;
   const offset = (page - 1) * limit;
   
-  // Pagination for not viewed students — pakai limit yang sama
+  // Pagination for not viewed students � pakai limit yang sama
   const notViewedPage = parseInt(req.query.not_viewed_page) || 1;
   const notViewedLimit = limit; // ikuti limit dari filter
   const notViewedOffset = (notViewedPage - 1) * notViewedLimit;
@@ -4375,7 +4380,7 @@ router.post('/assignments/:id/toggle-publish', async (req, res) => {
       { status: newStatus, id: assignmentId }
     );
     
-    // Send notification if publishing — DIHAPUS
+    // Send notification if publishing � DIHAPUS
     // Notifikasi hanya dibuat manual oleh guru
 
     req.flash('success', newStatus ? 'Tugas dipublikasi' : 'Tugas di-unpublish');
@@ -4480,7 +4485,7 @@ router.get('/exams/:id/questions/export', async (req, res) => {
       `SELECT e.id, e.title, s.name AS subject_name FROM exams e
        JOIN subjects s ON s.id=e.subject_id
        WHERE e.id=:id AND (:isAdmin=1 OR e.teacher_id=:tid) LIMIT 1;`,
-      { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
     if (!exam) { req.flash('error', 'Ujian tidak ditemukan.'); return res.redirect('/teacher/exams'); }
 
@@ -4510,7 +4515,7 @@ router.get('/exams/:id/questions/export', async (req, res) => {
     }
 
     // Helper: ambil nama file asli (tanpa prefix timestamp) dari path tersimpan
-    // File tersimpan: "1712345678_nama_asli.jpg" → kembalikan "nama_asli.jpg"
+    // File tersimpan: "1712345678_nama_asli.jpg" ? kembalikan "nama_asli.jpg"
     // Jika URL eksternal, kembalikan URL utuh
     const getImageRef = (p) => {
       if (!p) return '';
@@ -4546,9 +4551,9 @@ router.get('/exams/:id/questions/export', async (req, res) => {
     const stripHtml = (html) => {
       if (!html) return '';
       return String(html)
-        .replace(/<br\s*\/?>/gi, '\n')       // br → newline
-        .replace(/<\/p>/gi, '\n')             // /p → newline
-        .replace(/<\/li>/gi, '\n')            // /li → newline
+        .replace(/<br\s*\/?>/gi, '\n')       // br ? newline
+        .replace(/<\/p>/gi, '\n')             // /p ? newline
+        .replace(/<\/li>/gi, '\n')            // /li ? newline
         .replace(/<[^>]+>/g, '')              // hapus semua tag HTML
         .replace(/&nbsp;/g, ' ')
         .replace(/&amp;/g, '&')
@@ -4655,7 +4660,7 @@ router.get('/exams/:id/questions/export', async (req, res) => {
     const xlsxBuffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
     const safeName = exam.title.replace(/[^a-zA-Z0-9\s]/g,'').replace(/\s+/g,'_').slice(0,50);
 
-    // Jika ada gambar → buat ZIP berisi Excel + folder gambar
+    // Jika ada gambar ? buat ZIP berisi Excel + folder gambar
     if (imgSeen.size > 0) {
       const JSZip = require('jszip');
       const zip = new JSZip();
@@ -4693,7 +4698,7 @@ router.get('/exams/:id/questions/export', async (req, res) => {
       res.setHeader('Content-Type', 'application/zip');
       res.send(zipBuffer);
     } else {
-      // Tidak ada gambar → kirim Excel saja
+      // Tidak ada gambar ? kirim Excel saja
       const filename = `soal_${safeName}.xlsx`;
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -5062,7 +5067,7 @@ router.get('/exams/:id/export', async (req, res) => {
        FROM exams e
        JOIN subjects s ON e.subject_id = s.id
        WHERE e.id = :id AND e.teacher_id = :tid LIMIT 1;`,
-      { id: examId, tid: user.id, isAdmin: user.role === 'ADMIN' ? 1 : 0 }
+      { id: examId, tid: user.id, isAdmin: isAdminRole(user) ? 1 : 0 }
     );
 
     if (!exam) {
@@ -5303,13 +5308,13 @@ router.get('/raport', async (req, res) => {
           const totalSiswa = totalPerKelas[s.class_id] || 0;
 
           if (!hasTp) {
-            // Belum ada TP → merah (belum mulai sama sekali)
+            // Belum ada TP ? merah (belum mulai sama sekali)
             s.status = 'red';
           } else if (totalSiswa > 0 && scored >= totalSiswa) {
-            // Ada TP + semua siswa sudah diisi → hijau
+            // Ada TP + semua siswa sudah diisi ? hijau
             s.status = 'green';
           } else {
-            // Ada TP tapi nilai belum/baru sebagian → kuning
+            // Ada TP tapi nilai belum/baru sebagian ? kuning
             s.status = 'yellow';
           }
         }
@@ -5359,7 +5364,7 @@ router.get('/raport/:period_id/legger', async (req, res) => {
     const [[period]] = await pool.query(`SELECT * FROM raport_periods WHERE id = $1`, [period_id]);
     if (!period) return res.status(404).send('Periode tidak ditemukan.');
 
-    // Ambil siswa kelas ini — NISN plain, urut alfabet
+    // Ambil siswa kelas ini � NISN plain, urut alfabet
     const [students] = await pool.query(`
       SELECT u.id, u.full_name, u.username,
              c.id AS class_id, c.name AS class_name
@@ -5400,7 +5405,7 @@ router.get('/raport/:period_id/legger', async (req, res) => {
       scoreLookup[`${r.student_id}_${r.raport_subject_id}`] = r.score;
     }
 
-    // ── Buat workbook Excel ──────────────────────────────────────────────────
+    // -- Buat workbook Excel --------------------------------------------------
     const XLSX = require('xlsx');
     const wb = XLSX.utils.book_new();
 
@@ -5430,8 +5435,8 @@ router.get('/raport/:period_id/legger', async (req, res) => {
         ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10
         : '');
     }
-    avgRow.push(''); // Jumlah Nilai — kosongkan
-    avgRow.push(''); // Rata-rata — kosongkan
+    avgRow.push(''); // Jumlah Nilai � kosongkan
+    avgRow.push(''); // Rata-rata � kosongkan
     sheetData.push(avgRow);
 
     const ws = XLSX.utils.aoa_to_sheet(sheetData);
@@ -5480,7 +5485,7 @@ router.get('/raport/:period_id/print-kelas', async (req, res) => {
     const [[period]] = await pool.query(`SELECT * FROM raport_periods WHERE id = $1`, [period_id]);
     if (!period) return res.status(404).send('Periode tidak ditemukan.');
 
-    // Ambil semua siswa di kelas ini — prioritaskan user NISN plain (tanpa @domain)
+    // Ambil semua siswa di kelas ini � prioritaskan user NISN plain (tanpa @domain)
     const [students] = await pool.query(`
       SELECT u.id, u.full_name, u.username, u.tanggal_lahir, u.tempat_lahir,
              c.name AS class_name, u.class_id,
@@ -5802,7 +5807,7 @@ router.delete('/raport/kd/:kd_id', async (req, res) => {
   const user = req.session.user;
   try {
     // Validasi guru berhak atas TP ini (ADMIN bisa hapus KD siapapun)
-    const isAdmin = user.role === 'ADMIN';
+    const isAdmin = isAdminRole(user);
     const [[kd]] = await pool.query(`
       SELECT rsk.id FROM raport_subject_kd rsk
       JOIN raport_subjects rs ON rs.id = rsk.raport_subject_id
@@ -6002,7 +6007,7 @@ router.post('/raport/:period_id/:subject_id/:class_id', async (req, res) => {
 
       for (const kdId of kdIds) {
         const raw = kdValues[String(kdId)];
-        // Kalau field tidak dikirim sama sekali (undefined), skip — jangan hapus nilai yang sudah ada
+        // Kalau field tidak dikirim sama sekali (undefined), skip � jangan hapus nilai yang sudah ada
         if (raw === undefined) continue;
         const score = (raw !== '' && raw !== null) ? parseFloat(raw) : null;
         if (score !== null && !isNaN(score) && score >= 0 && score <= 100) {
@@ -6015,7 +6020,7 @@ router.post('/raport/:period_id/:subject_id/:class_id', async (req, res) => {
           totalScore += score;
           countScore++;
         } else {
-          // raw dikirim tapi kosong — guru sengaja kosongkan, hapus nilai
+          // raw dikirim tapi kosong � guru sengaja kosongkan, hapus nilai
           await conn.query(
             `DELETE FROM raport_kd_scores WHERE period_id = $1 AND student_id = $2 AND kd_id = $3`,
             [period_id, studentId, kdId]
@@ -6084,7 +6089,7 @@ router.get('/raport/:period_id/:subject_id/:class_id/export', async (req, res) =
       return res.redirect('/teacher/raport');
     }
 
-    // Ambil siswa kelas beserta nilai yang sudah ada — hanya user NISN plain
+    // Ambil siswa kelas beserta nilai yang sudah ada � hanya user NISN plain
     const [students] = await pool.query(`
       SELECT u.id, u.full_name, u.username,
              sc.score, sc.notes
@@ -6217,7 +6222,7 @@ router.post('/raport/:period_id/:subject_id/:class_id/import',
     const user = req.session.user;
     const { period_id, subject_id, class_id } = req.params;
     try {
-      // Validasi akses — sama persis dengan route GET dan export (sertakan period_id)
+      // Validasi akses � sama persis dengan route GET dan export (sertakan period_id)
       const [[scRow]] = await pool.query(`
         SELECT rsc.id FROM raport_subject_classes rsc
         JOIN raport_subjects rs ON rs.id = rsc.raport_subject_id
@@ -6254,7 +6259,7 @@ router.post('/raport/:period_id/:subject_id/:class_id/import',
         return res.redirect(`/teacher/raport/${period_id}/${subject_id}/${class_id}`);
       }
 
-      // Ambil set student_id valid di kelas ini (keamanan) — hanya NISN plain
+      // Ambil set student_id valid di kelas ini (keamanan) � hanya NISN plain
       const [validStudents] = await pool.query(
         `SELECT id FROM users WHERE role = 'STUDENT' AND is_active = true AND class_id = $1
          AND username NOT LIKE '%@%'`,
@@ -6308,7 +6313,7 @@ router.post('/raport/:period_id/:subject_id/:class_id/import',
         }
       }
 
-      // Eksekusi semua dalam satu transaksi — all-or-nothing
+      // Eksekusi semua dalam satu transaksi � all-or-nothing
       const conn = await pool.getConnection();
       try {
         await conn.beginTransaction();
