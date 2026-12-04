@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cetak Soal - <%= exam.title %></title>
+  <style>
+    @media print {
+      @page {
+        size: A4;
+        margin: 1.5cm;
+      }
+      .no-print { display: none !important; }
+      .page-break { page-break-after: always; }
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 11pt;
+      line-height: 1.6;
+      color: #000;
+      background: #fff;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 21cm;
+      margin: 0 auto;
+      padding: 1cm;
+      background: white;
+    }
+
+    .header {
+      text-align: center;
+      border-bottom: 3px double #000;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 16pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .header .meta {
+      font-size: 10pt;
+      color: #333;
+      margin-top: 8px;
+    }
+
+    .question-block {
+      margin-bottom: 24px;
+      page-break-inside: avoid;
+    }
+
+    .question-number {
+      font-weight: bold;
+      font-size: 11pt;
+      margin-bottom: 8px;
+      display: inline-block;
+      min-width: 30px;
+    }
+
+    .question-text {
+      font-size: 11pt;
+      margin-bottom: 10px;
+      line-height: 1.7;
+    }
+
+    .question-text p {
+      margin-bottom: 8px;
+    }
+
+    .question-image {
+      max-width: 100%;
+      max-height: 8cm;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      padding: 4px;
+      display: block;
+    }
+
+    .options {
+      margin-left: 20px;
+      margin-top: 8px;
+    }
+
+    .option-item {
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      line-height: 1.6;
+    }
+
+    .option-label {
+      font-weight: bold;
+      margin-right: 8px;
+      min-width: 30px;
+      flex-shrink: 0;
+    }
+
+    .option-text {
+      flex: 1;
+    }
+
+    .option-image {
+      max-width: 6cm;
+      max-height: 4cm;
+      margin-top: 4px;
+      border: 1px solid #ddd;
+      padding: 2px;
+    }
+
+    .answer-key {
+      background: #f0f0f0;
+      border: 2px solid #333;
+      padding: 12px;
+      margin-top: 30px;
+      page-break-inside: avoid;
+    }
+
+    .answer-key h2 {
+      font-size: 12pt;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px 12px;
+      font-size: 10pt;
+    }
+
+    .answer-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .answer-item strong {
+      min-width: 28px;
+    }
+
+    .btn-print {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      z-index: 1000;
+      transition: all 0.3s;
+    }
+
+    .btn-print:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+    }
+
+    .multitf-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 10pt;
+    }
+
+    .multitf-table th,
+    .multitf-table td {
+      border: 1px solid #333;
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .multitf-table th {
+      background: #e0e0e0;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .multitf-table td.center {
+      text-align: center;
+    }
+
+    .correct-mark {
+      font-weight: bold;
+      color: #000;
+    }
+
+    .type-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      font-size: 9pt;
+      font-weight: bold;
+      margin-left: 8px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <button class="btn-print no-print" onclick="window.print()">🖨️ Cetak / Print</button>
+
+  <div class="container">
+    <div class="header">
+      <h1><%= exam.title %></h1>
+      <div class="meta">
+        Total Soal: <%= questions.length %> | 
+        Mata Pelajaran: <%= exam.subject_name || '-' %> | 
+        Kelas: <%= exam.class_name || '-' %>
+      </div>
+    </div>
+
+    <% questions.forEach((q, idx) => { %>
+      <div class="question-block">
+        <div>
+          <span class="question-number"><%= idx + 1 %>.</span>
+          <% if (q.question_type !== 'MULTIPLE_CHOICE') { %>
+            <span class="type-badge">
+              <%= q.question_type === 'MULTI_TF' ? 'Multi B/S' : q.question_type === 'TRUE_FALSE' ? 'Benar/Salah' : q.question_type === 'COMPLEX' ? 'Kompleks TKA' : q.question_type === 'CHECKBOX' ? 'Checkbox' : q.question_type %>
+            </span>
+          <% } %>
+        </div>
+        <div class="question-text">
+          <%- q.question_text %>
+        </div>
+        
+        <% if (q.question_image) { %>
+          <img src="<%= q.question_image %>" alt="Gambar soal <%= idx+1 %>" class="question-image" />
+        <% } %>
+
+        <% if (q.question_type === 'MULTI_TF') { %>
+          <!-- Tipe Multi True/False: tampilkan tabel -->
+          <table class="multitf-table">
+            <thead>
+              <tr>
+                <th style="width:70%">Pernyataan</th>
+                <th style="width:15%">Benar</th>
+                <th style="width:15%">Salah</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% q.options.forEach((opt) => {
+                if (!opt.option_text && !opt.option_image) return;
+                const isCorrect = opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === 't' || opt.is_correct === 'true';
+              %>
+                <tr>
+                  <td><%- opt.option_text || '(gambar)' %></td>
+                  <td class="center"><% if (isCorrect) { %><span class="correct-mark">✓</span><% } %></td>
+                  <td class="center"><% if (!isCorrect) { %><span class="correct-mark">✓</span><% } %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } else if (q.options && q.options.length > 0) { %>
+          <!-- Pilihan ganda / checkbox / complex / true-false biasa -->
+          <div class="options">
+            <% q.options.forEach((opt) => {
+              const isCorrect = opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === 't' || opt.is_correct === 'true';
+            %>
+              <div class="option-item">
+                <div class="option-label">
+                  <%= opt.option_label %>. 
+                  <% if (isCorrect) { %><span class="correct-mark">(✓)</span><% } %>
+                </div>
+                <div class="option-text">
+                  <%- opt.option_text || '' %>
+                  <% if (opt.option_image) { %>
+                    <br><img src="<%= opt.option_image %>" alt="Gambar opsi" class="option-image" />
+                  <% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    <% }) %>
+
+    <!-- Kunci Jawaban -->
+    <div class="answer-key page-break">
+      <h2>Kunci Jawaban</h2>
+      <div class="answer-grid">
+        <% questions.forEach((q, idx) => {
+          let answer = '-';
+          if (q.question_type === 'MULTI_TF') {
+            // Multi TF: gabungkan semua yang benar
+            const correctOpts = q.options.filter(o => o.is_correct === true || o.is_correct === 1 || o.is_correct === 't' || o.is_correct === 'true').map(o => o.option_label);
+            answer = correctOpts.length > 0 ? correctOpts.join(', ') + ' (Benar)' : '(lihat tabel)';
+          } else if (q.question_type === 'COMPLEX' || q.question_type === 'CHECKBOX') {
+            // Complex / Checkbox: semua jawaban benar
+            const correctOpts = q.options.filter(o => o.is_correct === true || o.is_correct === 1 || o.is_correct === 't' || o.is_correct === 'true').map(o => o.option_label);
+            answer = correctOpts.length > 0 ? correctOpts.join(', ') : '-';
+          } else {
+            // Multiple choice / True-False: satu jawaban
+            const correctOpt = q.options.find(o => o.is_correct === true || o.is_correct === 1 || o.is_correct === 't' || o.is_correct === 'true');
+            answer = correctOpt ? correctOpt.option_label : '-';
+          }
+        %>
+          <div class="answer-item">
+            <strong><%= idx + 1 %>.</strong>
+            <span><%= answer %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Auto-print saat halaman dibuka (opsional, bisa dihapus jika tidak diinginkan)
+    // window.onload = () => window.print();
+  </script>
+</body>
+</html>

@@ -3636,6 +3636,60 @@ router.get('/exams/:id/questions/new', (req, res) => {
 router.get('/exams/:id/import', (req, res) => {
   res.redirect(`/teacher/exams/${req.params.id}/import`);
 });
+
+// Cetak soal — tampilkan halaman print-friendly
+router.get('/exams/:id/print', async (req, res) => {
+  const examId = req.params.id;
+  try {
+    const [[exam]] = await pool.query(
+      `SELECT e.*, s.name AS subject_name, c.name AS class_name
+       FROM exams e
+       LEFT JOIN subjects s ON s.id = e.subject_id
+       LEFT JOIN classes c ON c.id = e.class_id
+       WHERE e.id = $1 LIMIT 1`,
+      [examId]
+    );
+    if (!exam) {
+      req.flash('error', 'Ujian tidak ditemukan.');
+      return res.redirect('/admin/exams');
+    }
+
+    const [questions] = await pool.query(
+      `SELECT q.id, q.question_text, q.question_image, q.question_type, q.points,
+              json_agg(
+                json_build_object(
+                  'id', o.id,
+                  'option_label', o.option_label,
+                  'option_text', o.option_text,
+                  'option_image', o.option_image,
+                  'is_correct', o.is_correct
+                ) ORDER BY o.option_label
+              ) FILTER (WHERE o.id IS NOT NULL) AS options
+       FROM questions q
+       LEFT JOIN options o ON o.question_id = q.id
+       WHERE q.exam_id = $1
+       GROUP BY q.id
+       ORDER BY q.id`,
+      [examId]
+    );
+
+    // Pastikan options adalah array (bukan null)
+    questions.forEach(q => {
+      if (!q.options) q.options = [];
+    });
+
+    res.render('admin/exam_print', {
+      title: `Cetak Soal - ${exam.title}`,
+      exam,
+      questions,
+      layout: false  // pakai layout kosong agar tidak ada navbar
+    });
+  } catch (error) {
+    console.error('Print error:', error);
+    req.flash('error', 'Gagal memuat soal untuk dicetak.');
+    res.redirect(`/admin/exams/${examId}`);
+  }
+});
 router.get('/exams/:id/questions/upload-images', (req, res) => {
   res.redirect(`/teacher/exams/${req.params.id}/questions/upload-images`);
 });
