@@ -511,13 +511,14 @@ function jumpAndClose(no) {
           <% } else if (q.question_type === 'MULTI_TF') { %>
             <%# Data anchor for JS init — EJS renders neutral classes only; JS (H7) restores active state %>
             <%
-              var allOptIds = q.options.filter(function(o){ return o.option_text || o.option_image; }).map(function(o){ return o.id; });
               var benarIds = q.chosen_option_ids || [];
-              var salahIds = q.chosen_option_ids !== null ? allOptIds.filter(function(id){ return !benarIds.includes(id); }) : [];
+              // salahIds TIDAK dihitung dari sisi server karena DB hanya menyimpan "Benar IDs".
+              // Tombol "Salah" hanya di-restore oleh JS saat user pernah mengkliknya (state di DOM),
+              // bukan dari kalkulasi komplemen yang bisa menimpa pilihan yang belum dijawab.
             %>
             <span id="multitf_data_<%= q.id %>"
               data-ids="<%= q.chosen_option_ids !== null ? JSON.stringify(benarIds) : 'null' %>"
-              data-salah-ids="<%= JSON.stringify(salahIds) %>"
+              data-salah-ids="[]"
               class="hidden"></span>
             <div class="overflow-hidden rounded-xl" style="border:2px solid #cbd5e1;">
               <table class="w-full text-sm" style="border-collapse:collapse;">
@@ -1511,24 +1512,8 @@ function jumpAndClose(no) {
     });
   }
 
-  // Autosave jawaban
-  document.querySelectorAll('input[type=radio]').forEach(r => {
-    r.addEventListener('change', async () => {
-      const qid = r.getAttribute('data-question');
-      const oid = r.value;
-      updateAnswered();
-
-      try {
-        await fetch('/student/attempts/<%= attempt.id %>/answer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question_id: Number(qid), option_id: Number(oid) })
-        });
-      } catch (e) {
-        console.error('Autosave failed:', e);
-      }
-    });
-  });
+  // Autosave jawaban — listener ini sudah terdaftar di blok Autosave MCQ/TRUE_FALSE di atas (input[type=radio]:not(.tf-radio))
+  // Blok duplikat dihapus untuk mencegah double-POST dan race condition jawaban.
 
   function detectBrowser() {
     var ua = navigator.userAgent;
