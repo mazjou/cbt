@@ -477,37 +477,38 @@
                       </table>
                     </div>
                   <% } else if (question.question_type === 'CHECKBOX' || question.question_type === 'COMPLEX') { %>
-                    <div class="mt-3 grid grid-cols-1 gap-1.5">
+                    <div class="mt-2 grid grid-cols-2 gap-1">
                       <% question.options.forEach((opt) => { if (!opt.option_text && !opt.option_image) return; %>
-                        <div class="flex items-start gap-3 px-3 py-2 rounded-lg border <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
+                        <div class="flex items-start gap-2 px-2 py-1.5 rounded-lg border text-sm <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
                           <%- opt.is_correct ? svgBadge2 : '<span class="w-6 flex-shrink-0"></span>' %>
-                          <div class="flex-1 text-sm text-slate-700 prose prose-sm max-w-none leading-snug"><%- opt.option_text %><% if (opt.option_image) { %><img src="<%= opt.option_image %>" class="mt-2 max-h-40 rounded-xl border border-slate-200" loading="lazy" /><% } %></div>
+                          <div class="flex-1 text-slate-700 leading-snug min-w-0"><%- opt.option_text %><% if (opt.option_image) { %><img src="<%= opt.option_image %>" class="mt-1 max-h-32 rounded border border-slate-200" loading="lazy" /><% } %></div>
                         </div>
                       <% }) %>
                     </div>
                   <% } else if (question.question_type === 'TRUE_FALSE') { %>
-                    <div class="mt-3 grid grid-cols-1 gap-1.5">
+                    <div class="mt-2 flex gap-2">
                       <% question.options.forEach((opt) => { if (!opt.option_text && !opt.option_image) return; %>
-                        <div class="flex items-center gap-3 px-3 py-2 rounded-lg border <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
+                        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
                           <%- opt.is_correct ? svgBadge2 : '<span class="w-6 flex-shrink-0"></span>' %>
-                          <span class="text-sm font-semibold text-slate-700"><%- opt.option_text %></span>
+                          <span class="font-semibold text-slate-700"><%- opt.option_text %></span>
                         </div>
                       <% }) %>
                     </div>
                   <% } else { %>
-                    <div class="mt-3 grid grid-cols-1 gap-1.5">
+                    <!-- Pilihan ganda: 2 kolom, compact -->
+                    <div class="mt-2 grid grid-cols-2 gap-1">
                       <% question.options.forEach((opt) => { if (!opt.option_text && !opt.option_image) return; %>
-                        <div class="flex items-start gap-3 px-3 py-2 rounded-lg border <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
+                        <div class="flex items-start gap-2 px-2 py-1.5 rounded-lg border text-sm <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
                           <% if (opt.is_correct) { %>
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500 flex-shrink-0 mt-0.5">
-                              <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 flex-shrink-0 mt-0.5">
+                              <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                             </span>
                           <% } else { %>
-                            <span class="w-6 flex-shrink-0"></span>
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-slate-300 bg-white flex-shrink-0 mt-0.5 text-xs font-bold text-slate-500"><%= opt.option_label %></span>
                           <% } %>
-                          <div class="flex-1 text-sm <%= opt.is_correct ? 'text-emerald-800 font-semibold' : 'text-slate-700' %> prose prose-sm max-w-none leading-snug">
+                          <div class="flex-1 min-w-0 <%= opt.is_correct ? 'text-emerald-800 font-semibold' : 'text-slate-700' %> leading-snug">
                             <%- opt.option_text %>
-                            <% if (opt.option_image) { %><img src="<%= opt.option_image %>" alt="opsi <%= opt.option_label %>" class="mt-2 max-h-40 rounded-xl border border-slate-200 shadow-sm" loading="lazy" /><% } %>
+                            <% if (opt.option_image) { %><img src="<%= opt.option_image %>" alt="opsi <%= opt.option_label %>" class="mt-1 max-h-32 rounded border border-slate-200 shadow-sm" loading="lazy" /><% } %>
                           </div>
                         </div>
                       <% }) %>
