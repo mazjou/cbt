@@ -4151,9 +4151,25 @@ router.get('/grades/download-not-yet', async (req, res) => {
     XLSX.utils.book_append_sheet(wb, ws, 'Belum Mengerjakan');
 
     const now    = new Date().toISOString().slice(0,10);
-    const safe   = examTitle.replace(/[^a-zA-Z0-9]/g, '_').slice(0,30);
+    // Ambil nama mapel dan kelas untuk nama file yang lebih informatif
+    let fileLabel = examTitle.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '_').slice(0, 40);
+    try {
+      const [[examInfo]] = await pool.query(
+        `SELECT e.title, s.name AS subject_name, c.name AS class_name
+         FROM exams e
+         LEFT JOIN subjects s ON s.id = e.subject_id
+         LEFT JOIN classes c ON c.id = e.class_id
+         WHERE e.id = $1 LIMIT 1`,
+        [exam_id]
+      );
+      if (examInfo) {
+        const mapel = (examInfo.subject_name || examInfo.title || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
+        const kelas = (examInfo.class_name || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
+        fileLabel   = [mapel, kelas].filter(Boolean).join('_').replace(/\s+/g, '_').slice(0, 50) || fileLabel;
+      }
+    } catch(_) {}
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-    res.setHeader('Content-Disposition', `attachment; filename="belum_mengerjakan_${safe}_${now}.xlsx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="BelumMengerjakan_${fileLabel}_${now}.xlsx"`);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.send(buffer);
   } catch(e) {
@@ -4384,9 +4400,32 @@ router.get('/grades/download', async (req, res) => {
     }
 
     const now    = new Date().toISOString().slice(0,10);
-    const label  = exam_id ? `ujian_${exam_id}` : class_id ? `kelas_${class_id}` : 'semua';
+    // Ambil nama mapel, ujian, dan kelas untuk nama file yang informatif
+    let fileLabel = 'semua';
+    try {
+      if (exam_id) {
+        const [[examInfo]] = await pool.query(
+          `SELECT e.title, s.name AS subject_name, c.name AS class_name
+           FROM exams e
+           LEFT JOIN subjects s ON s.id = e.subject_id
+           LEFT JOIN classes c ON c.id = e.class_id
+           WHERE e.id = $1 LIMIT 1`,
+          [exam_id]
+        );
+        if (examInfo) {
+          const mapel = (examInfo.subject_name || examInfo.title || 'Mapel').replace(/[^a-zA-Z0-9 ]/g, '').trim();
+          const kelas = (examInfo.class_name || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
+          fileLabel   = [mapel, kelas].filter(Boolean).join('_').replace(/\s+/g, '_');
+        }
+      } else if (class_id) {
+        const [[classInfo]] = await pool.query(`SELECT name FROM classes WHERE id=$1 LIMIT 1`, [class_id]);
+        fileLabel = classInfo ? classInfo.name.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g,'_') : `kelas_${class_id}`;
+      }
+    } catch(_) {}
+
+    const filename = `Nilai_${fileLabel}_${now}.xlsx`;
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-    res.setHeader('Content-Disposition', `attachment; filename="nilai_${label}_${now}.xlsx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.send(buffer);
   } catch (e) {
