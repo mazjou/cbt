@@ -1057,13 +1057,14 @@ async function forceSubmitOne(attemptId, btn) {
   btn.textContent = '...';
   try {
     const r = await fetch(`/admin/failed-submissions/${attemptId}/force-submit`, { method: 'POST' });
-    if (r.ok || r.redirected) {
+    const data = await r.json();
+    if (data.ok) {
       btn.closest('tr').style.opacity = '0.4';
-      btn.textContent = '✓';
-      btn.className = btn.className.replace('bg-orange-500', 'bg-green-500');
-      fetchData(); // refresh data
+      btn.textContent = '✓ Done';
+      btn.style.background = '#22c55e';
+      setTimeout(() => fetchData(), 1000);
     } else {
-      btn.textContent = 'Gagal';
+      btn.textContent = data.message || 'Gagal';
       btn.disabled = false;
     }
   } catch(e) {
@@ -1084,12 +1085,19 @@ async function forceSubmitAll() {
   resultEl.textContent = 'Sedang memproses...';
   try {
     const r = await fetch('/admin/failed-submissions/force-submit-all', { method: 'POST' });
-    resultEl.className = 'mt-2 text-xs text-center text-green-600 font-semibold';
-    resultEl.textContent = `✅ Berhasil diproses. Halaman akan direfresh...`;
-    setTimeout(() => { fetchData(); btn.disabled = false; btn.textContent = '⚡ Force Submit Semua'; }, 2000);
+    const data = await r.json();
+    if (data.ok) {
+      resultEl.className = 'mt-2 text-xs text-center text-green-600 font-semibold';
+      resultEl.textContent = `✅ ${data.message}${data.errors > 0 ? ` (${data.errors} gagal)` : ''}`;
+    } else {
+      resultEl.className = 'mt-2 text-xs text-center text-red-600';
+      resultEl.textContent = '❌ ' + (data.message || 'Gagal');
+    }
+    setTimeout(() => { fetchData(); }, 1500);
   } catch(e) {
     resultEl.className = 'mt-2 text-xs text-center text-red-600';
-    resultEl.textContent = 'Gagal: ' + e.message;
+    resultEl.textContent = 'Error: ' + e.message;
+  } finally {
     btn.disabled = false;
     btn.textContent = '⚡ Force Submit Semua';
   }

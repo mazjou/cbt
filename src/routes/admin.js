@@ -5544,30 +5544,61 @@ router.post('/failed-submissions/:id/force-submit', async (req, res) => {
     );
     const attempt = forceResult[0] && forceResult[0][0];
     if (!attempt) {
-      req.flash('error', 'Attempt tidak ditemukan atau sudah disubmit.');
-      return res.redirect('/admin/failed-submissions');
+      return res.json({ ok: false, message: 'Attempt tidak ditemukan atau sudah disubmit.' });
     }
     const { finalizeAttemptWithBackup } = require('../utils/submission-utils');
     await finalizeAttemptWithBackup(attempt.id, attempt.student_id, attempt.exam_id);
-    req.flash('success', `Attempt #${attemptId} berhasil disubmit paksa.`);
+    return res.json({ ok: true, message: `Attempt #${attemptId} berhasil disubmit paksa.` });
   } catch (error) {
     console.error('Force submit failed:', error);
-    req.flash('error', 'Gagal force submit: ' + error.message);
+    return res.status(500).json({ ok: false, message: 'Gagal force submit: ' + error.message });
   }
-  res.redirect('/admin/failed-submissions');
 });
 
 // Force submit MASSAL semua expired IN_PROGRESS
 router.post('/failed-submissions/force-submit-all', async (req, res) => {
   try {
-    const { autoSubmitAllExpired } = require('../middleware/auto-submit');
-    const result = await autoSubmitAllExpired();
-    req.flash('success', `Berhasil submit ${result.processed} dari ${result.total} attempt yang expired.`);
+    // Ambil semua attempt IN_PROGRESS yang sudah expired langsung di sini
+    // tanpa bergantung pada autoSubmitAllExpired yang mungkin punya batas/filter berbeda
+    const [expiredAttempts] = await pool.query(
+      `SELECT a.id, a.student_id, a.exam_id
+       FROM attempts a
+       JOIN exams e ON e.id = a.exam_id
+       WHERE a.status = 'IN_PROGRESS'
+         AND a.submission_status NOT IN ('SUBMITTING','SUBMITTED')
+         AND e.duration_minutes > 0
+         AND EXTRACT(EPOCH FROM (NOW() - a.started_at))/60 > e.duration_minutes + 2`
+    );
+
+    if (!expiredAttempts || expiredAttempts.length === 0) {
+      return res.json({ ok: true, processed: 0, total: 0, message: 'Tidak ada attempt expired.' });
+    }
+
+    const { finalizeAttemptWithBackup } = require('../utils/submission-utils');
+    let processed = 0;
+    const errors = [];
+
+    for (const attempt of expiredAttempts) {
+      try {
+        await finalizeAttemptWithBackup(attempt.id, attempt.student_id, attempt.exam_id);
+        processed++;
+      } catch (err) {
+        console.error(`Force submit attempt ${attempt.id} failed:`, err.message);
+        errors.push({ id: attempt.id, error: err.message });
+      }
+    }
+
+    return res.json({
+      ok: true,
+      processed,
+      total: expiredAttempts.length,
+      errors: errors.length,
+      message: `Berhasil submit ${processed} dari ${expiredAttempts.length} attempt.`
+    });
   } catch (error) {
     console.error('Force submit all failed:', error);
-    req.flash('error', 'Gagal: ' + error.message);
+    return res.status(500).json({ ok: false, message: 'Gagal: ' + error.message });
   }
-  res.redirect('/admin/failed-submissions');
 });
 
 // Recover Failed Submission
