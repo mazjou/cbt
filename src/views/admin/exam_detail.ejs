@@ -399,128 +399,97 @@
     <% } else { %>
       <div class="divide-y divide-slate-100">
         <% questions.forEach((question, index) => { %>
-          <div class="hover:bg-indigo-50 transition-all duration-200 <%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50/30' %>">
-            <!-- Row utama — selalu terlihat, klik untuk expand -->
-            <div class="flex items-center gap-3 px-4 py-2.5 cursor-pointer select-none"
-                 onclick="toggleQuestion(<%= index %>)">
+          <%
+            const isCorrectFn = (v) => v === true || v === 1 || v === 't' || v === 'true';
+          %>
+          <div class="p-3 hover:bg-indigo-50 transition-colors duration-150 <%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50/40' %>">
+            <div class="flex items-start gap-3">
+
               <!-- Nomor -->
-              <div class="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-bold shadow">
+              <div class="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-bold shadow mt-0.5">
                 <%= index + 1 %>
               </div>
 
-              <!-- Teks soal — 1 baris, terpotong -->
-              <div class="flex-1 min-w-0 text-sm text-slate-800 font-medium truncate">
-                <%- question.question_text ? question.question_text.replace(/<[^>]*>/g, ' ').replace(/\s+/g,' ').trim() : '(tanpa teks)' %>
-              </div>
+              <!-- Konten soal -->
+              <div class="flex-1 min-w-0">
 
-              <!-- Badge + Aksi -->
-              <div class="flex-shrink-0 flex items-center gap-2">
-                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700"><%= question.points %>p</span>
-                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700"><%= question.question_type || 'MCQ' %></span>
-                <!-- Checkbox bulk delete -->
-                <input type="checkbox" class="bulk-cb hidden w-4 h-4 accent-rose-600 rounded"
-                  data-qid="<%= question.id %>" onchange="updateBulkCount()" onclick="event.stopPropagation()" />
-                <a href="/admin/questions/<%= question.id %>/edit"
-                   onclick="event.stopPropagation()"
-                   class="px-2.5 py-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white text-xs font-semibold rounded-lg shadow transition-all">
-                  ✏️ Edit
-                </a>
-                <form method="POST" action="/teacher/questions/<%= question.id %>?_method=DELETE"
-                      class="inline bulk-single-form" onclick="event.stopPropagation()"
-                      onsubmit="return confirm('Yakin ingin menghapus soal ini?');">
-                  <button type="submit"
-                          class="px-2 py-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs font-semibold rounded-lg shadow transition-all">
-                    🗑️
-                  </button>
-                </form>
-                <!-- Chevron expand -->
-                <svg id="chevron-<%= index %>" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-              </div>
-            </div>
+                <!-- Teks soal -->
+                <div class="text-sm text-slate-900 leading-snug mb-2 prose prose-sm max-w-none"><%- question.question_text %></div>
 
-            <!-- Detail soal — tersembunyi, muncul saat diklik -->
-            <div id="qdetail-<%= index %>" class="hidden px-4 pb-4 pt-1">
-              <!-- Teks soal lengkap -->
-              <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 mb-3 text-sm text-slate-900 leading-relaxed prose prose-sm max-w-none shadow-sm">
-                <%- question.question_text %>
-              </div>
+                <!-- Gambar soal -->
+                <% if (question.question_image) { %>
+                  <img src="<%= question.question_image %>" alt="Gambar soal"
+                    class="max-h-40 rounded-lg border border-slate-200 shadow-sm mb-2 cursor-pointer"
+                    onclick="this.style.maxHeight=this.style.maxHeight?'':'10rem'" title="Klik untuk perbesar" />
+                <% } %>
 
-              <!-- Gambar Soal -->
-              <% if (question.question_image) { %>
-                <div class="mb-3">
-                  <img src="<%= question.question_image %>"
-                       alt="Gambar soal <%= index+1 %>"
-                       class="max-w-xs rounded-xl border-2 border-indigo-200 shadow-md cursor-pointer hover:opacity-90 transition-opacity"
-                       onclick="this.classList.toggle('max-w-xs'); this.classList.toggle('max-w-full')"
-                       title="Klik untuk perbesar" />
-                </div>
-              <% } %>
-
-              <!-- Opsi Jawaban -->
-              <%
-                const svgCheck2 = '<svg class="w-4 h-4 text-emerald-600 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
-                const svgBadge2 = '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 flex-shrink-0"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg></span>';
-              %>
-              <% if (question.options && question.options.length > 0) { %>
-                <% if (question.question_type === 'MULTI_TF') { %>
-                  <div class="overflow-hidden rounded-xl shadow-sm" style="border:2px solid #cbd5e1;">
-                    <table class="w-full text-xs" style="border-collapse:collapse;">
-                      <thead>
-                        <tr style="background:#f1f5f9; border-bottom:2px solid #cbd5e1;">
-                          <th class="text-left px-3 py-2 text-slate-600 font-semibold">Pernyataan</th>
-                          <th class="px-3 py-2 font-semibold text-center w-16" style="color:#0d9488; border-left:2px solid #cbd5e1;">Benar</th>
-                          <th class="px-3 py-2 font-semibold text-center w-16" style="color:#f43f5e; border-left:2px solid #cbd5e1;">Salah</th>
-                        </tr>
-                      </thead>
+                <!-- Opsi jawaban -->
+                <% if (question.options && question.options.length > 0) { %>
+                  <% if (question.question_type === 'MULTI_TF') { %>
+                    <table class="w-full text-xs rounded-lg overflow-hidden" style="border-collapse:collapse;border:1.5px solid #cbd5e1;">
+                      <thead><tr style="background:#f1f5f9;">
+                        <th class="text-left px-2 py-1.5 text-slate-600">Pernyataan</th>
+                        <th class="px-2 py-1.5 text-center w-14" style="color:#0d9488;border-left:1.5px solid #cbd5e1;">Benar</th>
+                        <th class="px-2 py-1.5 text-center w-14" style="color:#f43f5e;border-left:1.5px solid #cbd5e1;">Salah</th>
+                      </tr></thead>
                       <tbody>
                         <% question.options.forEach((opt, oIdx) => { if (!opt.option_text && !opt.option_image) return;
-                           const isCorrect = opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === 't' || opt.is_correct === 'true'; %>
-                          <tr style="border-top:2px solid #e2e8f0; background:<%= oIdx % 2 === 1 ? '#f8fafc' : '#ffffff' %>;">
-                            <td class="px-3 py-2 text-slate-700 text-xs"><%- opt.option_text %></td>
-                            <td class="px-3 py-2 text-center" style="border-left:2px solid #e2e8f0;">
-                              <% if (isCorrect) { %><span class="inline-flex items-center justify-center w-6 h-6 rounded-full" style="background:#10b981;"><svg class="w-3 h-3" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg></span><% } else { %><span class="inline-block w-6 h-6 rounded-full" style="border:2px solid #cbd5e1;"></span><% } %>
-                            </td>
-                            <td class="px-3 py-2 text-center" style="border-left:2px solid #e2e8f0;">
-                              <% if (!isCorrect) { %><span class="inline-flex items-center justify-center w-6 h-6 rounded-full" style="background:#f43f5e;"><svg class="w-3 h-3" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></span><% } else { %><span class="inline-block w-6 h-6 rounded-full" style="border:2px solid #cbd5e1;"></span><% } %>
-                            </td>
+                           const ic = isCorrectFn(opt.is_correct); %>
+                          <tr style="border-top:1.5px solid #e2e8f0;background:<%= oIdx%2?'#f8fafc':'#fff' %>">
+                            <td class="px-2 py-1.5 text-slate-700"><%- opt.option_text %></td>
+                            <td class="text-center px-2" style="border-left:1.5px solid #e2e8f0;"><% if(ic){ %><span style="color:#10b981;font-weight:bold;">✓</span><% } %></td>
+                            <td class="text-center px-2" style="border-left:1.5px solid #e2e8f0;"><% if(!ic){ %><span style="color:#f43f5e;font-weight:bold;">✓</span><% } %></td>
                           </tr>
                         <% }) %>
                       </tbody>
                     </table>
-                  </div>
-                <% } else if (question.question_type === 'TRUE_FALSE') { %>
-                  <div class="flex gap-2">
-                    <% question.options.forEach((opt) => { if (!opt.option_text && !opt.option_image) return; %>
-                      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
-                        <%- opt.is_correct ? svgBadge2 : '' %>
-                        <span class="font-semibold text-slate-700"><%- opt.option_text %></span>
-                      </div>
-                    <% }) %>
-                  </div>
-                <% } else { %>
-                  <div class="grid grid-cols-2 gap-1">
-                    <% question.options.forEach((opt) => { if (!opt.option_text && !opt.option_image) return; %>
-                      <div class="flex items-start gap-2 px-2 py-1.5 rounded-lg border text-xs <%= opt.is_correct ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
-                        <% if (opt.is_correct) { %>
-                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 flex-shrink-0 mt-0.5">
-                            <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
-                          </span>
-                        <% } else { %>
-                          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-300 bg-white flex-shrink-0 mt-0.5 text-xs font-bold text-slate-500" style="font-size:9px;"><%= opt.option_label %></span>
-                        <% } %>
-                        <div class="flex-1 min-w-0 <%= opt.is_correct ? 'text-emerald-800 font-semibold' : 'text-slate-700' %> leading-snug">
+                  <% } else if (question.question_type === 'TRUE_FALSE') { %>
+                    <div class="flex gap-2 flex-wrap">
+                      <% question.options.forEach((opt) => { if (!opt.option_text) return; const ic = isCorrectFn(opt.is_correct); %>
+                        <div class="flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-semibold <%= ic ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600' %>">
+                          <% if(ic){ %><span class="text-emerald-500">✓</span><% } %>
                           <%- opt.option_text %>
-                          <% if (opt.option_image) { %><img src="<%= opt.option_image %>" class="mt-1 max-h-24 rounded border border-slate-200" loading="lazy" /><% } %>
                         </div>
-                      </div>
-                    <% }) %>
-                  </div>
+                      <% }) %>
+                    </div>
+                  <% } else { %>
+                    <!-- MCQ / CHECKBOX / COMPLEX: 2 kolom -->
+                    <div class="grid grid-cols-2 gap-1">
+                      <% question.options.forEach((opt) => { if (!opt.option_text && !opt.option_image) return; const ic = isCorrectFn(opt.is_correct); %>
+                        <div class="flex items-start gap-1.5 px-2 py-1 rounded-lg border text-xs <%= ic ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white' %>">
+                          <span class="flex-shrink-0 font-bold mt-0.5 w-4 text-center <%= ic ? 'text-emerald-600' : 'text-slate-400' %>"><%= opt.option_label %>.</span>
+                          <div class="flex-1 min-w-0 <%= ic ? 'text-emerald-800 font-semibold' : 'text-slate-700' %> leading-snug">
+                            <%- opt.option_text %>
+                            <% if(ic){ %> <span class="text-emerald-500 font-bold">✓</span><% } %>
+                            <% if (opt.option_image) { %><img src="<%= opt.option_image %>" class="mt-1 max-h-20 rounded border border-slate-200" loading="lazy" /><% } %>
+                          </div>
+                        </div>
+                      <% }) %>
+                    </div>
+                  <% } %>
                 <% } %>
-              <% } else { %>
-                <div class="text-xs text-slate-400 italic">Belum ada opsi jawaban</div>
-              <% } %>
+              </div>
+
+              <!-- Aksi kanan -->
+              <div class="flex-shrink-0 flex flex-col items-end gap-1.5">
+                <div class="flex items-center gap-1">
+                  <span class="px-1.5 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-700"><%= question.points %>p</span>
+                  <span class="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-700"><%= (question.question_type||'MCQ').replace('_',' ') %></span>
+                </div>
+                <div class="flex gap-1 items-center">
+                  <input type="checkbox" class="bulk-cb hidden w-4 h-4 accent-rose-600 rounded"
+                    data-qid="<%= question.id %>" onchange="updateBulkCount()" />
+                  <a href="/admin/questions/<%= question.id %>/edit"
+                     class="px-2.5 py-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white text-xs font-semibold rounded-lg shadow transition-all">
+                    ✏️ Edit
+                  </a>
+                  <form method="POST" action="/teacher/questions/<%= question.id %>?_method=DELETE"
+                        class="inline bulk-single-form" onsubmit="return confirm('Hapus soal ini?');">
+                    <button type="submit" class="px-2 py-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs font-semibold rounded-lg shadow transition-all">🗑️</button>
+                  </form>
+                </div>
+              </div>
+
             </div>
           </div>
         <% }); %>
@@ -541,18 +510,6 @@
       });
     } catch(e) {}
   });
-</script>
-
-<script>
-// ── Expand / Collapse detail soal ────────────────────────────────────
-function toggleQuestion(idx) {
-  var detail  = document.getElementById('qdetail-' + idx);
-  var chevron = document.getElementById('chevron-' + idx);
-  if (!detail) return;
-  var isHidden = detail.classList.contains('hidden');
-  detail.classList.toggle('hidden', !isHidden);
-  if (chevron) chevron.style.transform = isHidden ? 'rotate(180deg)' : '';
-}
 </script>
 
 <script>
