@@ -4170,8 +4170,19 @@ router.get('/grades/download-not-yet', async (req, res) => {
           `SELECT c.name FROM exam_classes ec JOIN classes c ON c.id = ec.class_id WHERE ec.exam_id = $1 ORDER BY c.name`,
           [exam_id]
         );
-        if (ecRows && ecRows.length > 0) {
-          kelasName = ecRows.length === 1 ? ecRows[0].name : ecRows.map(r => r.name).join('-');
+        if (ecRows && ecRows.length === 1) {
+          kelasName = ecRows[0].name;
+        } else if (ecRows && ecRows.length > 1) {
+          const levels = { 'XII': 0, 'XI': 0, 'X': 0 };
+          for (const r of ecRows) {
+            if (/^XII/i.test(r.name)) levels['XII']++;
+            else if (/^XI/i.test(r.name)) levels['XI']++;
+            else if (/^X/i.test(r.name)) levels['X']++;
+          }
+          const dominated = Object.entries(levels).filter(([,v]) => v > 0);
+          kelasName = dominated.length === 1
+            ? `Kelas_${dominated[0][0]}`
+            : dominated.map(([k]) => k).join('_');
         }
       }
       if (examInfo) {
@@ -4435,10 +4446,25 @@ router.get('/grades/download', async (req, res) => {
             `SELECT c.name FROM exam_classes ec JOIN classes c ON c.id = ec.class_id WHERE ec.exam_id = $1 ORDER BY c.name`,
             [exam_id]
           );
-          if (ecRows && ecRows.length > 0) {
-            kelasName = ecRows.length === 1
-              ? ecRows[0].name
-              : ecRows.map(r => r.name).join('-');
+          if (ecRows && ecRows.length === 1) {
+            // Hanya 1 kelas — tampilkan nama lengkap
+            kelasName = ecRows[0].name;
+          } else if (ecRows && ecRows.length > 1) {
+            // Banyak kelas — deteksi tingkat dominan (X, XI, XII)
+            const levels = { 'XII': 0, 'XI': 0, 'X': 0 };
+            for (const r of ecRows) {
+              if (/^XII/i.test(r.name)) levels['XII']++;
+              else if (/^XI/i.test(r.name)) levels['XI']++;
+              else if (/^X/i.test(r.name)) levels['X']++;
+            }
+            const dominated = Object.entries(levels).filter(([,v]) => v > 0);
+            if (dominated.length === 1) {
+              // Semua kelas satu tingkat
+              kelasName = `Kelas_${dominated[0][0]}`;
+            } else if (dominated.length > 1) {
+              // Campuran tingkat
+              kelasName = dominated.map(([k]) => k).join('_');
+            }
           }
         }
         if (examInfo) {
