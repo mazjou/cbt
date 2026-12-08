@@ -413,8 +413,14 @@
               <!-- Konten soal -->
               <div class="flex-1 min-w-0">
 
-                <!-- Teks soal -->
-                <div class="text-sm text-slate-900 leading-snug mb-2 prose prose-sm max-w-none"><%- question.question_text %></div>
+                <!-- Teks soal — dibatasi 3 baris, ada tombol expand -->
+                <div class="relative">
+                  <div id="qtxt-<%= index %>" class="text-sm text-slate-900 leading-snug prose prose-sm max-w-none overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;"><%- question.question_text %></div>
+                  <button type="button" onclick="toggleTxt(<%= index %>)" id="qtxtbtn-<%= index %>"
+                    class="text-xs text-indigo-500 hover:text-indigo-700 font-semibold mt-0.5 underline-offset-2 hover:underline">
+                    ▼ Lihat selengkapnya
+                  </button>
+                </div>
 
                 <!-- Gambar soal -->
                 <% if (question.question_image) { %>
@@ -510,6 +516,24 @@
       });
     } catch(e) {}
   });
+</script>
+
+<script>
+// ── Toggle teks soal expand/collapse ─────────────────────────────────
+function toggleTxt(idx) {
+  var el  = document.getElementById('qtxt-' + idx);
+  var btn = document.getElementById('qtxtbtn-' + idx);
+  if (!el) return;
+  if (el.style.webkitLineClamp === 'unset' || el.style.webkitLineClamp === '') {
+    el.style.webkitLineClamp = '3';
+    el.style.overflow = 'hidden';
+    btn.textContent = '▼ Lihat selengkapnya';
+  } else {
+    el.style.webkitLineClamp = 'unset';
+    el.style.overflow = 'visible';
+    btn.textContent = '▲ Sembunyikan';
+  }
+}
 </script>
 
 <script>
