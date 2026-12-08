@@ -348,7 +348,35 @@
         <a href="/admin/grades?exam_id=<%= exam.id %>" class="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white text-sm font-semibold rounded-lg shadow-md transform hover:scale-105 transition-all">
           📊 Lihat Nilai
         </a>
+        <% if (questions.length > 0) { %>
+          <button type="button" id="toggleBulkBtn" onclick="toggleBulkMode()"
+            class="px-4 py-2 bg-gradient-to-r from-rose-400 to-rose-500 hover:from-rose-500 hover:to-rose-600 text-white text-sm font-semibold rounded-lg shadow-md transform hover:scale-105 transition-all">
+            ☑️ Pilih Soal
+          </button>
+        <% } %>
       </div>
+    </div>
+    <!-- Toolbar bulk delete — tersembunyi sampai bulk mode aktif -->
+    <div id="bulkToolbar" class="hidden px-6 py-3 bg-rose-50 border-t border-rose-200 flex items-center gap-3 flex-wrap">
+      <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-rose-700">
+        <input type="checkbox" id="selectAllCb" onchange="toggleSelectAll(this)" class="w-4 h-4 accent-rose-600 rounded" />
+        Pilih Semua
+      </label>
+      <span class="text-sm text-slate-400">|</span>
+      <span id="bulkSelectedCount" class="text-sm font-semibold text-rose-700">0 dipilih</span>
+      <div class="flex-1"></div>
+      <button type="button" onclick="bulkDelete()"
+        class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition-all shadow-sm">
+        🗑️ Hapus yang Dipilih
+      </button>
+      <button type="button" onclick="toggleBulkMode()"
+        class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 font-medium text-sm transition-all">
+        Batal
+      </button>
+    </div>
+  </div>
+  <!-- Form hidden untuk bulk delete -->
+  <form id="bulkDeleteForm" action="/teacher/exams/<%= exam.id %>/questions/bulk-delete" method="POST" class="hidden"></form>
     </div>
   </div>
   
@@ -493,21 +521,26 @@
               <!-- Aksi + Info -->
               <div class="flex-shrink-0 flex flex-col items-end gap-2">
                 <div class="flex items-center gap-2">
+                  <!-- Checkbox bulk delete — tersembunyi di mode normal -->
+                  <input type="checkbox" class="bulk-cb hidden w-5 h-5 accent-rose-600 rounded flex-shrink-0"
+                    data-qid="<%= question.id %>" onchange="updateBulkCount()" />
                   <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700"><%= question.points %> poin</span>
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">MCQ</span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700"><%= question.question_type || 'MCQ' %></span>
                 </div>
                 <div class="flex gap-2 mt-1">
                   <a href="/admin/questions/<%= question.id %>/edit"
                      class="px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white text-xs font-semibold rounded-lg shadow transition-all">
-                    Edit
+                    ✏️ Edit
                   </a>
-                  <form method="POST" action="/teacher/questions/<%= question.id %>?_method=DELETE" class="inline"
+                  <form method="POST" action="/teacher/questions/<%= question.id %>?_method=DELETE" class="inline bulk-single-form"
                         onsubmit="return confirm('Yakin ingin menghapus soal ini?');">
                     <button type="submit"
                             class="px-3 py-1.5 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs font-semibold rounded-lg shadow transition-all">
-                      Hapus
+                      🗑️
                     </button>
                   </form>
+                </div>
+              </div>
                 </div>
               </div>
             </div>
@@ -530,4 +563,66 @@
       });
     } catch(e) {}
   });
+</script>
+
+<script>
+// ── Bulk Delete Soal (Admin) ──────────────────────────────────────────
+var bulkModeActive = false;
+
+function toggleBulkMode() {
+  bulkModeActive = !bulkModeActive;
+  var cbs         = document.querySelectorAll('.bulk-cb');
+  var toolbar     = document.getElementById('bulkToolbar');
+  var toggleBtn   = document.getElementById('toggleBulkBtn');
+  var singleForms = document.querySelectorAll('.bulk-single-form');
+
+  if (bulkModeActive) {
+    cbs.forEach(function(cb) { cb.classList.remove('hidden'); });
+    toolbar.classList.remove('hidden');
+    singleForms.forEach(function(f) { f.classList.add('hidden'); });
+    if (toggleBtn) toggleBtn.textContent = '✕ Mode Pilih Aktif';
+    updateBulkCount();
+  } else {
+    cbs.forEach(function(cb) { cb.classList.add('hidden'); cb.checked = false; });
+    toolbar.classList.add('hidden');
+    singleForms.forEach(function(f) { f.classList.remove('hidden'); });
+    if (toggleBtn) toggleBtn.textContent = '☑️ Pilih Soal';
+    document.getElementById('selectAllCb').checked = false;
+    updateBulkCount();
+  }
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.bulk-cb').forEach(function(el) { el.checked = cb.checked; });
+  updateBulkCount();
+}
+
+function updateBulkCount() {
+  var count = document.querySelectorAll('.bulk-cb:checked').length;
+  var el = document.getElementById('bulkSelectedCount');
+  if (el) el.textContent = count + ' dipilih';
+  // Sync selectAll checkbox
+  var all   = document.querySelectorAll('.bulk-cb');
+  var allCb = document.getElementById('selectAllCb');
+  if (allCb) allCb.checked = all.length > 0 && all.length === count;
+}
+
+function bulkDelete() {
+  var checked = document.querySelectorAll('.bulk-cb:checked');
+  if (checked.length === 0) { alert('Pilih minimal satu soal.'); return; }
+  if (!confirm('Hapus ' + checked.length + ' soal yang dipilih? Tindakan ini tidak bisa dibatalkan.')) return;
+
+  var form = document.getElementById('bulkDeleteForm');
+  // Hapus input lama
+  form.querySelectorAll('input[name="ids[]"]').forEach(function(el) { el.remove(); });
+  // Tambah id yang dipilih
+  checked.forEach(function(cb) {
+    var inp = document.createElement('input');
+    inp.type  = 'hidden';
+    inp.name  = 'ids[]';
+    inp.value = cb.getAttribute('data-qid');
+    form.appendChild(inp);
+  });
+  form.submit();
+}
 </script>
