@@ -4151,21 +4151,33 @@ router.get('/grades/download-not-yet', async (req, res) => {
     XLSX.utils.book_append_sheet(wb, ws, 'Belum Mengerjakan');
 
     const now    = new Date().toISOString().slice(0,10);
-    // Ambil nama mapel dan kelas untuk nama file yang lebih informatif
+    // Ambil nama mapel dan kelas dari exam_classes untuk nama file yang informatif
     let fileLabel = examTitle.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '_').slice(0, 40);
     try {
       const [[examInfo]] = await pool.query(
-        `SELECT e.title, s.name AS subject_name, c.name AS class_name
+        `SELECT e.title, s.name AS subject_name
          FROM exams e
          LEFT JOIN subjects s ON s.id = e.subject_id
-         LEFT JOIN classes c ON c.id = e.class_id
          WHERE e.id = $1 LIMIT 1`,
         [exam_id]
       );
+      let kelasName = '';
+      if (class_id) {
+        const [[ci]] = await pool.query(`SELECT name FROM classes WHERE id=$1 LIMIT 1`, [class_id]);
+        kelasName = ci ? ci.name : '';
+      } else {
+        const [ecRows] = await pool.query(
+          `SELECT c.name FROM exam_classes ec JOIN classes c ON c.id = ec.class_id WHERE ec.exam_id = $1 ORDER BY c.name`,
+          [exam_id]
+        );
+        if (ecRows && ecRows.length > 0) {
+          kelasName = ecRows.length === 1 ? ecRows[0].name : ecRows.map(r => r.name).join('-');
+        }
+      }
       if (examInfo) {
         const mapel = (examInfo.subject_name || examInfo.title || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
-        const kelas = (examInfo.class_name || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
-        fileLabel   = [mapel, kelas].filter(Boolean).join('_').replace(/\s+/g, '_').slice(0, 50) || fileLabel;
+        const kelas = kelasName.replace(/[^a-zA-Z0-9 \-]/g, '').trim();
+        fileLabel   = [mapel, kelas].filter(Boolean).join('_').replace(/\s+/g, '_').slice(0, 60) || fileLabel;
       }
     } catch(_) {}
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
@@ -4404,18 +4416,35 @@ router.get('/grades/download', async (req, res) => {
     let fileLabel = 'semua';
     try {
       if (exam_id) {
+        // Ambil nama mapel dari exam
         const [[examInfo]] = await pool.query(
-          `SELECT e.title, s.name AS subject_name, c.name AS class_name
+          `SELECT e.title, s.name AS subject_name
            FROM exams e
            LEFT JOIN subjects s ON s.id = e.subject_id
-           LEFT JOIN classes c ON c.id = e.class_id
            WHERE e.id = $1 LIMIT 1`,
           [exam_id]
         );
+        // Ambil kelas: prioritas filter class_id, lalu dari exam_classes
+        let kelasName = '';
+        if (class_id) {
+          const [[ci]] = await pool.query(`SELECT name FROM classes WHERE id=$1 LIMIT 1`, [class_id]);
+          kelasName = ci ? ci.name : '';
+        } else {
+          // Ambil semua kelas yang terdaftar di ujian ini
+          const [ecRows] = await pool.query(
+            `SELECT c.name FROM exam_classes ec JOIN classes c ON c.id = ec.class_id WHERE ec.exam_id = $1 ORDER BY c.name`,
+            [exam_id]
+          );
+          if (ecRows && ecRows.length > 0) {
+            kelasName = ecRows.length === 1
+              ? ecRows[0].name
+              : ecRows.map(r => r.name).join('-');
+          }
+        }
         if (examInfo) {
           const mapel = (examInfo.subject_name || examInfo.title || 'Mapel').replace(/[^a-zA-Z0-9 ]/g, '').trim();
-          const kelas = (examInfo.class_name || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
-          fileLabel   = [mapel, kelas].filter(Boolean).join('_').replace(/\s+/g, '_');
+          const kelas = kelasName.replace(/[^a-zA-Z0-9 \-]/g, '').trim();
+          fileLabel   = [mapel, kelas].filter(Boolean).join('_').replace(/\s+/g, '_').slice(0, 60);
         }
       } else if (class_id) {
         const [[classInfo]] = await pool.query(`SELECT name FROM classes WHERE id=$1 LIMIT 1`, [class_id]);
