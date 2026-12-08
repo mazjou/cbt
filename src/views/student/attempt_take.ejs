@@ -1383,7 +1383,35 @@ function jumpAndClose(no) {
           return;
         }
         
-        // If server returns error, throw to trigger retry
+        // Session expired — simpan backup dan arahkan ke halaman khusus
+        if (response.status === 401) {
+          let data = {};
+          try { data = await response.json(); } catch(_) {}
+          if (data.sessionExpired) {
+            saveBackupToLocalStorage();
+            // Simpan attemptId agar bisa dilanjutkan setelah login
+            try { localStorage.setItem('pendingSubmitAttemptId', '<%= attempt.id %>'); } catch(_) {}
+            // Tampilkan peringatan khusus sebelum redirect ke login
+            const msg = document.createElement('div');
+            msg.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;padding:24px;';
+            msg.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:28px 24px;text-align:center;">
+              <div style="font-size:48px;margin-bottom:12px;">⏰</div>
+              <div style="font-size:17px;font-weight:800;color:#dc2626;margin-bottom:8px;">Sesi Habis</div>
+              <div style="font-size:13px;color:#374151;margin-bottom:16px;line-height:1.6;">
+                Jawaban Anda <strong>sudah tersimpan</strong>.<br>
+                Silakan login ulang — jawaban akan otomatis dikirim setelah login.
+              </div>
+              <button onclick="window.location.href='/login'" style="width:100%;padding:12px;border-radius:10px;border:none;cursor:pointer;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:15px;font-weight:800;">
+                Login Ulang
+              </button>
+            </div>`;
+            document.body.appendChild(msg);
+            isSubmitting = false;
+            return;
+          }
+        }
+        
+        // If server returns other error, throw to trigger retry
         throw new Error(`Server returned ${response.status}`);
         
       } catch (error) {

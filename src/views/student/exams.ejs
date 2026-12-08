@@ -73,3 +73,49 @@
     </a>
   <% }) %>
 </div>
+
+<!-- Auto-submit recovery: jika ada jawaban tersimpan karena sesi habis saat submit -->
+<script>
+(function() {
+  try {
+    var pendingId = localStorage.getItem('pendingSubmitAttemptId');
+    if (!pendingId) return;
+
+    // Tampilkan notifikasi recovery
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;background:#4f46e5;color:#fff;border-radius:12px;padding:14px 20px;box-shadow:0 4px 20px rgba(0,0,0,0.3);max-width:380px;width:90%;text-align:center;';
+    bar.innerHTML = '<div style="font-weight:800;margin-bottom:6px;">⚡ Jawaban tertunda ditemukan</div>'
+      + '<div style="font-size:13px;opacity:0.9;margin-bottom:10px;">Jawaban ujian sebelumnya belum terkirim. Kirim sekarang?</div>'
+      + '<div style="display:flex;gap:8px;justify-content:center;">'
+      + '<button id="recoverSubmitBtn" style="padding:8px 18px;border-radius:8px;border:none;cursor:pointer;background:#fff;color:#4f46e5;font-weight:700;font-size:13px;">Kirim Sekarang</button>'
+      + '<button id="recoverDismissBtn" style="padding:8px 18px;border-radius:8px;border:2px solid rgba(255,255,255,0.4);cursor:pointer;background:transparent;color:#fff;font-weight:600;font-size:13px;">Abaikan</button>'
+      + '</div>';
+    document.body.appendChild(bar);
+
+    document.getElementById('recoverSubmitBtn').onclick = function() {
+      bar.innerHTML = '<div style="font-weight:800;">⏳ Mengirim jawaban...</div>';
+      var backup = null;
+      try { backup = JSON.parse(localStorage.getItem('exam_backup_' + pendingId) || 'null'); } catch(_) {}
+      fetch('/student/attempts/' + pendingId + '/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backup_data: backup })
+      }).then(function(r) {
+        localStorage.removeItem('pendingSubmitAttemptId');
+        if (r.ok) {
+          window.location.href = '/student/attempts/' + pendingId + '/result';
+        } else {
+          bar.innerHTML = '<div style="font-weight:800;">❌ Gagal mengirim. Hubungi guru/admin.</div><div style="font-size:12px;margin-top:4px;">Attempt ID: ' + pendingId + '</div>';
+        }
+      }).catch(function() {
+        bar.innerHTML = '<div style="font-weight:800;">❌ Gagal mengirim. Cek koneksi internet.</div>';
+      });
+    };
+
+    document.getElementById('recoverDismissBtn').onclick = function() {
+      localStorage.removeItem('pendingSubmitAttemptId');
+      bar.remove();
+    };
+  } catch(e) {}
+})();
+</script>

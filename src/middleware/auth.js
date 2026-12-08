@@ -11,6 +11,10 @@ function requireAuth(req, res, next) {
 function requireRole(...roles) {
   return async (req, res, next) => {
     if (!req.session.user) {
+      // Kalau request AJAX/fetch, kembalikan JSON 401 bukan redirect
+      if (req.xhr || req.headers['content-type']?.includes('application/json') || req.headers['accept']?.includes('application/json')) {
+        return res.status(401).json({ ok: false, message: 'Sesi habis. Silakan login ulang.', sessionExpired: true });
+      }
       req.flash('error', 'Silakan login terlebih dahulu.');
       return res.redirect('/login');
     }
