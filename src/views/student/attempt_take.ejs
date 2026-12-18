@@ -2202,17 +2202,16 @@ function showSubmitConfirmModal(onConfirm) {
 ══════════════════════════════════════════════════════════ -->
 <div id="imageZoomModal" class="fixed inset-0 z-[99998]"
   style="display:none; background:rgba(0,0,0,0.93);"
-  onclick="if(event.target===this)window.closeImageZoom();"
-  ontouchend="if(event.target===this){event.preventDefault();window.closeImageZoom();}"
 >
 
   <!-- Tombol TUTUP pojok kanan atas -->
   <button type="button" id="btnZoomClose"
-    style="position:fixed;top:12px;right:12px;z-index:99999;
-           width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,0.7);
+    style="position:absolute;top:10px;right:10px;z-index:10;
+           width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,0.7);
            cursor:pointer;background:rgba(30,30,30,0.95);
            display:flex;align-items:center;justify-content:center;
            touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+           pointer-events:all;
            box-shadow:0 2px 12px rgba(0,0,0,0.5);">
     <svg width="26" height="26" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -2313,16 +2312,37 @@ function showSubmitConfirmModal(onConfirm) {
   window.zoomOut = function() { _zoomW = Math.max(MIN_W, _zoomW - STEP); _applyZoom(); };
   window.zoomReset = function() { _zoomW = 90; _applyZoom(); };
 
-  // Pasang event listener dengan touchend untuk kompatibilitas semua HP
+  // Event listener tombol — gunakan pointer events (lebih universal di semua HP)
+  // fallback ke click jika pointer events tidak tersedia
   function addTapListener(id, fn) {
     var el = document.getElementById(id);
     if (!el) return;
-    var _t = false;
-    el.addEventListener('touchstart', function(e) { _t = true; e.stopPropagation(); }, { passive: true });
-    el.addEventListener('touchend',   function(e) {
-      if (_t) { _t = false; e.preventDefault(); e.stopPropagation(); fn(); }
-    });
-    el.addEventListener('click', function(e) { e.stopPropagation(); fn(); });
+
+    // Pointer events — bekerja di semua HP modern termasuk HP Xiaomi/Samsung/Vivo/Oppo
+    if (window.PointerEvent) {
+      el.addEventListener('pointerdown', function(e) { e.stopPropagation(); }, { passive: true });
+      el.addEventListener('pointerup', function(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        fn();
+      });
+    } else {
+      // Fallback: touchend + click untuk HP lama
+      var _touched = false;
+      el.addEventListener('touchstart', function(e) {
+        _touched = true;
+        e.stopPropagation();
+      }, { passive: true });
+      el.addEventListener('touchend', function(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        if (_touched) { _touched = false; fn(); }
+      });
+      el.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (!_touched) fn();
+      });
+    }
   }
 
   addTapListener('btnZoomClose',  window.closeImageZoom);
@@ -2330,6 +2350,21 @@ function showSubmitConfirmModal(onConfirm) {
   addTapListener('btnZoomOut',    window.zoomOut);
   addTapListener('btnZoomIn',     window.zoomIn);
   addTapListener('btnZoomReset',  window.zoomReset);
+
+  // Tap/klik overlay modal (area gelap di luar gambar) untuk tutup
+  var modal = getModal();
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) window.closeImageZoom();
+  });
+  if (window.PointerEvent) {
+    modal.addEventListener('pointerup', function(e) {
+      if (e.target === modal) { e.preventDefault(); window.closeImageZoom(); }
+    });
+  } else {
+    modal.addEventListener('touchend', function(e) {
+      if (e.target === modal) { e.preventDefault(); window.closeImageZoom(); }
+    });
+  }
 
   // Pinch-to-zoom mobile
   var sc = document.getElementById('imageZoomScroll');
