@@ -3147,6 +3147,7 @@ router.get('/exams', async (req, res) => {
     subjects,
     teachers,
     classes,
+    reqUrl: req.originalUrl,
     pagination: {
       page,
       limit,
@@ -3205,7 +3206,10 @@ router.post('/exams/:id/toggle-publish', async (req, res) => {
     console.error(e);
     req.flash('error', 'Gagal memperbarui status publikasi.');
   }
-  res.redirect('/admin/exams');
+  // Kembali ke halaman sebelumnya (dengan filter yang sama) jika ada _redirect
+  const back = req.body._redirect ? decodeURIComponent(req.body._redirect) : null;
+  const safe = back && back.startsWith('/admin/exams') ? back : '/admin/exams';
+  res.redirect(safe);
 });
 
 // Delete exam
