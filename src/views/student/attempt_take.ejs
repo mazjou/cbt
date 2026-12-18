@@ -1376,10 +1376,21 @@ function jumpAndClose(no) {
         });
         
         if (response.ok || response.status === 302) {
-      console.log('Submission successful!');
+          // Cek apakah JSON response atau redirect biasa
+          let data = {};
+          try { data = await response.clone().json(); } catch(_) {}
+
+          // Server sedang proses (SUBMITTING) — tunggu lalu retry
+          if (data.submitting) {
+            const delay = Math.pow(2, retryCount) * 1000;
+            toast(`Server sedang memproses... coba lagi dalam ${delay/1000}s`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            retryCount++;
+            continue;
+          }
+
+          console.log('Submission successful!');
           clearBackup();
-          
-          // Redirect to result page
           window.location.href = `/student/attempts/<%= attempt.id %>/result`;
           return;
         }

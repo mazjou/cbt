@@ -1067,8 +1067,8 @@ router.post('/attempts/:id/submit', async (req, res) => {
 
   console.log(`📥 Submission received for attempt ${attemptId}, retry: ${retryCount}`);
 
-  // Rate limit: maks 5 request per 10 menit per user (Redis-based, konsisten di semua worker)
-  if (!(await checkRateLimitRedis(req, `submit:${user.id}`, 5, 600))) {
+  // Rate limit: maks 10 request per 10 menit per user (cukup untuk retry otomatis)
+  if (!(await checkRateLimitRedis(req, `submit:${user.id}`, 10, 600))) {
     return res.status(429).json({ ok: false, message: 'Terlalu banyak permintaan submit. Coba lagi nanti.' });
   }
 
@@ -1133,19 +1133,38 @@ router.post('/attempts/:id/submit', async (req, res) => {
     return res.redirect(`/student/attempts/${attemptId}/result`);
   }
 
+  // Cek apakah status SUBMITTING sudah stuck (lebih dari 3 menit) — reset agar bisa disubmit ulang
+  if (attempt.status === 'IN_PROGRESS' && attempt.submission_status === 'SUBMITTING') {
+    try {
+      const [[timeCheck]] = await pool.query(
+        `SELECT EXTRACT(EPOCH FROM (NOW() - updated_at))/60 AS stuck_minutes
+         FROM attempts WHERE id=:aid LIMIT 1`,
+        { aid: attemptId }
+      );
+      const stuckMinutes = parseFloat(timeCheck?.stuck_minutes || 0);
+      if (stuckMinutes > 3) {
+        // Reset SUBMITTING ke IN_PROGRESS agar bisa dicoba ulang
+        await pool.query(
+          `UPDATE attempts SET submission_status='IN_PROGRESS' WHERE id=:aid AND submission_status='SUBMITTING'`,
+          { aid: attemptId }
+        );
+        attempt.submission_status = 'IN_PROGRESS';
+        console.log(`🔄 Reset stuck SUBMITTING for attempt ${attemptId} (stuck ${stuckMinutes.toFixed(1)} min)`);
+      }
+    } catch(_) {}
+  }
+
   if (attempt.status === 'IN_PROGRESS' && attempt.submission_status !== 'SUBMITTING') {
     try {
-      // Log client backup if provided
       if (clientBackup) {
         console.log(`📦 Client backup received: ${clientBackup.answers?.length || 0} answers`);
       }
-      
+
       await finalizeAttemptWithBackup(attemptId, user.id, attempt.exam_id);
-      
+
       console.log(`✅ Attempt ${attemptId} submitted successfully`);
       req.flash('success', 'Jawaban berhasil dikumpulkan.');
-      
-      // Return JSON for AJAX requests
+
       if (req.headers['content-type']?.includes('application/json')) {
         return res.json({ success: true, message: 'Submission successful' });
       }
@@ -1191,7 +1210,10 @@ router.post('/attempts/:id/submit', async (req, res) => {
       }
     }
   } else if (attempt.submission_status === 'SUBMITTING') {
-    console.log(`⏳ Attempt ${attemptId} is already being submitted`);
+    console.log(`⏳ Attempt ${attemptId} is still being submitted`);
+    if (req.headers['content-type']?.includes('application/json')) {
+      return res.json({ success: false, submitting: true, message: 'Submission sedang diproses, mohon tunggu...' });
+    }
     req.flash('info', 'Submission sedang diproses. Mohon tunggu...');
   }
   
