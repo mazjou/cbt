@@ -476,14 +476,16 @@
 </div>
 
 <script>
-// Debounce input cari — submit otomatis 600ms setelah berhenti mengetik
+// Debounce input cari dihapus — submit hanya via tombol Filter atau Enter
 document.addEventListener('DOMContentLoaded', function() {
   const qInput = document.getElementById('gradesSearchQ');
   if (qInput) {
-    let debounceTimer;
-    qInput.addEventListener('input', function() {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => { this.form.submit(); }, 600);
+    // Submit form saat tekan Enter di input cari
+    qInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.form.submit();
+      }
     });
   }
 });
